@@ -21,7 +21,10 @@ export type AuditAction =
   | 'VERSION_SWITCH'
   | 'AI_GENERATE'
   | 'AI_MODIFY'
-  | 'CHAT_MESSAGE';
+  | 'CHAT_MESSAGE'
+  | 'CIRCUITSIM_GENERATE'
+  | 'CIRCUITSIM_CHAT'
+  | 'CIRCUITSIM_MODIFY';
 
 export type AuditResult = 'SUCCESS' | 'FAILURE' | 'DENIED';
 

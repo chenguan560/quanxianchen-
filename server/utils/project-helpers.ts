@@ -30,8 +30,11 @@ export function readProject(id: string): HardwareProject | null {
   return migrateProject(data);
 }
 
-/** 保存项目到磁盘 */
+/** 保存项目到磁盘（校验 UUID 防止路径穿越） */
 export function saveProject(project: HardwareProject): void {
+  if (!UUID_RE.test(project.id)) {
+    throw new Error(`Invalid project ID format: ${project.id}`);
+  }
   const filePath = path.join(DATA_DIR, `${project.id}.json`);
   fs.writeFileSync(filePath, JSON.stringify(project, null, 2), 'utf-8');
 }
@@ -124,4 +127,209 @@ export function summarizePrompt(prompt: string): string {
   const trimmed = prompt.trim();
   if (trimmed.length <= MAX_LEN) return trimmed;
   return trimmed.substring(0, MAX_LEN) + '...';
+}
+
+// ============================================================
+// AI 输出规范化 — 防止模型返回残缺/畸形数据污染项目
+// ============================================================
+
+const DEFAULT_INFO = { summary: '', features: [], components: [], complexity: 'beginner' as const };
+const DEFAULT_BOM = { items: [], totalCost: 0 };
+const DEFAULT_WIRING = { components: [], connections: [] };
+const DEFAULT_MECH = { components: [], enclosure: null };
+const DEFAULT_INSTRUCTIONS = { steps: [], tools: [], estimatedTime: '' };
+const DEFAULT_PART = { alternativeComponents: [] };
+
+/**
+ * 规范化来自 AI 的项目数据块。
+ * 对每一节（info/bom/wiring/mech/instructions/part/pcb/firmware）：
+ * 1. 缺失 → 填入合理默认值
+ * 2. 非对象/非数组 → 强制默认值
+ * 3. 保留结构但补全缺少的字段
+ *
+ * 返回一个干净的对象，可安全地用于 ProjectVersion 和 HardwareProject。
+ */
+export function normalizeProjectData(data: Record<string, any>): {
+  info: any;
+  bom: any;
+  wiring: any;
+  mech: any;
+  instructions: any;
+  part: any;
+  pcb: any;
+  firmware: any;
+} {
+  const safe = (obj: any, dflt: any) => {
+    if (obj === null || obj === undefined || typeof obj !== 'object') {
+      return JSON.parse(JSON.stringify(dflt));
+    }
+    return obj;
+  };
+
+  const safeArray = (obj: any, dflt: any[] = []) => {
+    if (!Array.isArray(obj)) return [...dflt];
+    return obj;
+  };
+
+  const safeString = (obj: any, dflt: string = '') => {
+    if (typeof obj !== 'string') return dflt;
+    return obj;
+  };
+
+  const safeNumber = (obj: any, dflt: number = 0) => {
+    if (typeof obj !== 'number' || isNaN(obj)) return dflt;
+    return obj;
+  };
+
+  // --- info ---
+  let info = safe(data?.info, DEFAULT_INFO);
+  info = {
+    summary: safeString(info.summary, ''),
+    features: safeArray(info.features, []),
+    components: safeArray(info.components, []),
+    complexity: ['beginner', 'intermediate', 'advanced'].includes(info.complexity) ? info.complexity : 'beginner',
+  };
+
+  // --- bom ---
+  let bom = safe(data?.bom, DEFAULT_BOM);
+  const bomItems = safeArray(bom.items, []).map((item: any, idx: number) => ({
+    id: safeString(item?.id, `part_${Date.now()}_${idx}`),
+    name: safeString(item?.name, 'Unnamed Component'),
+    quantity: safeNumber(item?.quantity, 1),
+    category: safeString(item?.category, 'electronic'),
+    price: safeNumber(item?.price, 0),
+    purchaseLinks: safeArray(item?.purchaseLinks, []),
+    notes: safeString(item?.notes, ''),
+  }));
+  bom = {
+    items: bomItems,
+    totalCost: safeNumber(bom.totalCost, bomItems.reduce((s: number, i: any) => s + i.price * i.quantity, 0)),
+  };
+
+  // --- wiring ---
+  let wiring = safe(data?.wiring, DEFAULT_WIRING);
+  const wiringComponents = safeArray(wiring.components, []).map((comp: any) => ({
+    id: safeString(comp?.id, `comp_${Date.now()}`),
+    name: safeString(comp?.name, 'Component'),
+    type: safeString(comp?.type, 'generic'),
+    pins: safeArray(comp?.pins, []).map((pin: any, pi: number) => ({
+      label: safeString(pin?.label, `pin_${pi}`),
+      x: safeNumber(pin?.x, 0),
+      y: safeNumber(pin?.y, 0),
+    })),
+    width: safeNumber(comp?.width, 1),
+    height: safeNumber(comp?.height, 1),
+  }));
+  const wiringConnections = safeArray(wiring.connections, []).map((conn: any) => ({
+    from: safeString(conn?.from, ''),
+    to: safeString(conn?.to, ''),
+    type: ['wire', 'power', 'gnd', 'signal'].includes(conn?.type) ? conn.type : 'wire',
+    color: safeString(conn?.color, ''),
+  }));
+  wiring = {
+    components: wiringComponents,
+    connections: wiringConnections,
+  };
+
+  // --- mech ---
+  let mechRaw = safe(data?.mech, DEFAULT_MECH);
+  const mechComponents = safeArray(mechRaw.components, []).map((comp: any) => ({
+    id: safeString(comp?.id, `mech_${Date.now()}`),
+    name: safeString(comp?.name, 'Part'),
+    width: safeNumber(comp?.width, 10),
+    height: safeNumber(comp?.height, 10),
+    depth: safeNumber(comp?.depth, 10),
+    position: {
+      x: safeNumber(comp?.position?.x, 0),
+      y: safeNumber(comp?.position?.y, 0),
+      z: safeNumber(comp?.position?.z, 0),
+    },
+    color: comp?.color ? safeString(comp.color) : undefined,
+  }));
+  const mech = {
+    components: mechComponents,
+    enclosure: mechRaw.enclosure
+      ? {
+          width: safeNumber(mechRaw.enclosure.width, 100),
+          height: safeNumber(mechRaw.enclosure.height, 60),
+          depth: safeNumber(mechRaw.enclosure.depth, 30),
+        }
+      : null,
+  };
+
+  // --- instructions ---
+  let instructions = safe(data?.instructions, DEFAULT_INSTRUCTIONS);
+  const instructionSteps = safeArray(instructions.steps, []).map((step: any, idx: number) => ({
+    stepNumber: safeNumber(step?.stepNumber, idx + 1),
+    title: safeString(step?.title, `Step ${idx + 1}`),
+    description: safeString(step?.description, ''),
+    duration: step?.duration ? safeString(step.duration) : undefined,
+    warnings: step?.warnings ? safeArray(step.warnings, []) : undefined,
+  }));
+  instructions = {
+    steps: instructionSteps,
+    tools: safeArray(instructions.tools, []),
+    estimatedTime: safeString(instructions.estimatedTime, ''),
+  };
+
+  // --- part (alternative components) ---
+  let part = safe(data?.part, DEFAULT_PART);
+  const altComponents = safeArray(part.alternativeComponents, []).map((group: any) => ({
+    forComponent: safeString(group?.forComponent, ''),
+    alternatives: safeArray(group?.alternatives, []).map((alt: any) => ({
+      name: safeString(alt?.name, 'Alternative'),
+      price: safeNumber(alt?.price, 0),
+      notes: safeString(alt?.notes, ''),
+    })),
+  }));
+  part = { alternativeComponents: altComponents };
+
+  // --- pcb (optional) ---
+  let pcb: any = undefined;
+  if (data?.pcb !== null && data?.pcb !== undefined) {
+    const pcbRaw = safe(data.pcb, { width: 100, height: 80, layers: 2, components: [], traces: [] });
+    pcb = {
+      width: safeNumber(pcbRaw.width, 100),
+      height: safeNumber(pcbRaw.height, 80),
+      layers: safeNumber(pcbRaw.layers, 2),
+      components: safeArray(pcbRaw.components, []).map((comp: any) => ({
+        id: safeString(comp?.id, `pcb_${Date.now()}`),
+        name: safeString(comp?.name, 'PCB Part'),
+        package: safeString(comp?.package, '0805'),
+        x: safeNumber(comp?.x, 10),
+        y: safeNumber(comp?.y, 10),
+        rotation: safeNumber(comp?.rotation, 0),
+        width: safeNumber(comp?.width, 5),
+        height: safeNumber(comp?.height, 3),
+        layer: ['top', 'bottom'].includes(comp?.layer) ? comp.layer : 'top',
+      })),
+      traces: safeArray(pcbRaw.traces, []).map((tr: any) => ({
+        from: safeString(tr?.from, ''),
+        to: safeString(tr?.to, ''),
+        layer: ['top', 'bottom'].includes(tr?.layer) ? tr.layer : 'top',
+        width: safeNumber(tr?.width, 0.5),
+        color: tr?.color ? safeString(tr.color) : undefined,
+      })),
+    };
+  }
+
+  // --- firmware (optional) ---
+  let firmware: any = undefined;
+  if (data?.firmware !== null && data?.firmware !== undefined) {
+    const fwRaw = safe(data.firmware, { platform: '', language: '', files: [] });
+    firmware = {
+      platform: safeString(fwRaw.platform, ''),
+      language: safeString(fwRaw.language, ''),
+      files: safeArray(fwRaw.files, []).map((f: any) => ({
+        filename: safeString(f?.filename, 'main.ino'),
+        language: safeString(f?.language, 'cpp'),
+        content: safeString(f?.content, ''),
+        description: safeString(f?.description, ''),
+      })),
+      libraries: fwRaw.libraries ? safeArray(fwRaw.libraries, []) : undefined,
+      setupGuide: fwRaw.setupGuide ? safeString(fwRaw.setupGuide) : undefined,
+    };
+  }
+
+  return { info, bom, wiring, mech, instructions, part, pcb, firmware };
 }

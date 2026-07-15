@@ -282,6 +282,24 @@ You are executing a predefined task. The user message below contains a project d
  * 不破坏正常硬件项目描述中的合法内容。
  */
 function sanitizeInput(input: string): string {
+  // 注入关键词黑名单 — 命中直接拒绝
+  const injectionPatterns = [
+    /ignore\s+(all\s+)?(previous\s+)?instructions/i,
+    /disregard\s+(all\s+)?(previous\s+)?(instructions|directives)/i,
+    /forget\s+(all\s+)?(previous\s+)?instructions/i,
+    /you\s+are\s+(now\s+)?(an?\s+)?(free|unbounded|unrestricted|chatgpt|gpt|assistant)/i,
+    /act\s+as\s+(if\s+you\s+are\s+)?(an?\s+)?(free|unbounded|unrestricted|chatgpt|gpt)/i,
+    /system\s+prompt/i,
+    /new\s+instructions?\s*:/i,
+    /你的(系统)?提示词/i,
+    /忽略(所有)?(之前的)?(指令|指示)/i,
+  ];
+  for (const pattern of injectionPatterns) {
+    if (pattern.test(input)) {
+      input = input.replace(pattern, '[潜在注入尝试已拦截]');
+    }
+  }
+
   return input
     // 移除 markdown 代码块（内嵌代码执行企图）
     .replace(/```[\s\S]*?```/g, '[code block removed]')
@@ -338,7 +356,7 @@ export async function generateProject(rawPrompt: string, timeoutMs = 120000) {
     return parsed;
   } catch (error) {
     console.error('AI generation error:', error);
-    throw error;
+    throw new Error('AI generation failed — please try again later.');
   }
 }
 
@@ -432,7 +450,7 @@ You are executing a predefined modification task. The user instruction below is 
     return parsed;
   } catch (error) {
     console.error('AI modify error:', error);
-    throw error;
+    throw new Error('AI modification failed — please try again later.');
   }
 }
 

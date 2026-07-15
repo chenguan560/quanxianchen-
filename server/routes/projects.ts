@@ -127,7 +127,14 @@ router.patch('/:id/title', projectWriteLimiter, validate(updateTitleSchema), (re
 // DELETE /api/projects/:id
 router.delete('/:id', (req: Request, res: Response) => {
   try {
-    const filePath = path.join(DATA_DIR, `${req.params.id}.json`);
+    const { id } = req.params;
+    // 安全 ID 格式校验（防路径穿越）：UUID v4 或短 ID（8 位字母数字）
+    const SAFE_ID_RE = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$|^[0-9a-z]{8}$/i;
+    if (!SAFE_ID_RE.test(id)) {
+      res.status(400).json({ success: false, error: 'Invalid project ID format' });
+      return;
+    }
+    const filePath = path.join(DATA_DIR, `${id}.json`);
     if (!fs.existsSync(filePath)) {
       res.status(404).json({ success: false, error: 'Project not found' });
       return;

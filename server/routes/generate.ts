@@ -8,6 +8,7 @@ import { validate } from '../middleware/validate.js';
 import { generateSchema } from '../validation/schemas.js';
 import { auditLog } from '../utils/audit-logger.js';
 import { generateLimiter } from '../middleware/rateLimiter.js';
+import { normalizeProjectData } from '../utils/project-helpers.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(__dirname, '..', 'data');
@@ -27,7 +28,10 @@ router.post('/', generateLimiter, validate(generateSchema), async (req: Request,
     console.log(`[generate] Processing prompt: "${prompt.substring(0, 80)}..."`);
 
     const TIMEOUT_MS = 120000; // 2 minutes
-    const aiData = await generateProject(prompt, TIMEOUT_MS);
+    const rawAiData = await generateProject(prompt, TIMEOUT_MS);
+
+    // 规范化 AI 输出：补全缺失字段、修复畸形数据
+    const norm = normalizeProjectData(rawAiData || {});
 
     const projectId = uuidv4();
     const now = new Date().toISOString();
@@ -39,7 +43,14 @@ router.post('/', generateLimiter, validate(generateSchema), async (req: Request,
       createdAt: now,
       prompt: prompt,
       parentVersionId: null,
-      ...aiData,
+      info: norm.info,
+      bom: norm.bom,
+      wiring: norm.wiring,
+      mech: norm.mech,
+      instructions: norm.instructions,
+      part: norm.part,
+      pcb: norm.pcb,
+      firmware: norm.firmware,
     };
 
     const project = {
@@ -49,8 +60,14 @@ router.post('/', generateLimiter, validate(generateSchema), async (req: Request,
       createdAt: now,
       currentVersionIndex: 0,
       versions: [initialVersion],
-      // 顶层字段与当前版本同步
-      ...aiData,
+      info: norm.info,
+      bom: norm.bom,
+      wiring: norm.wiring,
+      mech: norm.mech,
+      instructions: norm.instructions,
+      part: norm.part,
+      pcb: norm.pcb,
+      firmware: norm.firmware,
     };
 
     // Save to local JSON file

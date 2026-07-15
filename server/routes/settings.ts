@@ -9,14 +9,15 @@ import { auditLog } from '../utils/audit-logger.js';
 import { settingsLimiter } from '../middleware/rateLimiter.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const SETTINGS_PATH = path.join(__dirname, '..', 'settings.json');
+const SETTINGS_PATH = path.join(__dirname, '..', 'data', 'settings.json');
 
 // 默认设置
 const DEFAULT_SETTINGS: AppSettings = {
   openaiApiKey: '',
-  openaiBaseUrl: 'https://api.openai.com/v1',
-  openaiModel: 'gpt-4',
-  openaiMaxTokens: 4096,
+  openaiBaseUrl: 'https://api.deepseek.com/v1',
+  openaiModel: 'deepseek-v4-flash',
+  openaiModelPro: 'deepseek-v4-pro',
+  openaiMaxTokens: 8192,
   openaiTemperature: 0.7,
   debugMode: false,
   showPanelBorders: false,
@@ -71,10 +72,18 @@ router.put('/', settingsLimiter, validate(settingsSchema), (req: Request, res: R
 
     // 只允许更新白名单字段
     const allowedFields: (keyof AppSettings)[] = [
-      'openaiApiKey', 'openaiBaseUrl', 'openaiModel',
-      'openaiMaxTokens', 'openaiTemperature',
-      'debugMode', 'showPanelBorders', 'showGridOverlay',
-      'enablePerformanceMonitor', 'theme', 'autoSaveEnabled',
+      'openaiApiKey',
+      'openaiBaseUrl',
+      'openaiModel',
+      'openaiModelPro',
+      'openaiMaxTokens',
+      'openaiTemperature',
+      'debugMode',
+      'showPanelBorders',
+      'showGridOverlay',
+      'enablePerformanceMonitor',
+      'theme',
+      'autoSaveEnabled',
     ];
 
     for (const field of allowedFields) {

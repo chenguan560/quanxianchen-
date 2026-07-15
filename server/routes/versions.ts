@@ -11,6 +11,7 @@ import {
   cloneCurrentVersionData,
   createNewVersion,
   summarizePrompt,
+  normalizeProjectData,
 } from '../utils/project-helpers.js';
 import { validate } from '../middleware/validate.js';
 import {
@@ -194,7 +195,10 @@ router.post('/:id/modify', generateLimiter, validate(modifySchema), async (req: 
       }
     }
 
-    const newVersion = createNewVersion(project, modifiedData!, {
+    // 规范化 AI/规则引擎输出，防止畸形数据保存到项目
+    const normalized = normalizeProjectData(modifiedData!);
+
+    const newVersion = createNewVersion(project, normalized, {
       prompt: message,
       parentVersionId: project.versions[project.currentVersionIndex].versionId,
       modificationDescription: changes.join('；'),

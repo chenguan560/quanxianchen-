@@ -12,8 +12,11 @@ import versionsRoutes from './routes/versions.js';
 import chatRoutes from './routes/chat.js';
 import settingsRoutes from './routes/settings.js';
 import exportRoutes from './routes/export.js';
+import circuitsimRoutes from './routes/circuitsim.js';
+import authRoutes from './routes/auth.js';
 import { globalLimiter } from './middleware/rateLimiter.js';
 import { auditLog } from './utils/audit-logger.js';
+import { requireAuth } from './middleware/auth.js';
 
 dotenv.config();
 
@@ -60,30 +63,33 @@ app.get('/api/health', (_req, res) => {
 });
 
 // =====================
-//  API 路由
+//  API 路由（需要认证）
 // =====================
 
-app.use('/api/generate', generateRoutes);
+app.use('/api/generate', requireAuth, generateRoutes);
+app.use('/api/settings', requireAuth, settingsRoutes);
+app.use('/api/circuitsim', requireAuth, circuitsimRoutes);
+
+// 不需要认证的路由
+app.use('/api/auth', authRoutes);
 app.use('/api/projects', projectsRoutes);
 app.use('/api/projects', versionsRoutes);
 app.use('/api/projects', chatRoutes);
-app.use('/api/settings', settingsRoutes);
 app.use('/api/projects', exportRoutes);
 
 // =====================
-//  静态文件服务（生产环境）
+//  静态文件服务（仅在非分离部署模式下启用）
 // =====================
 
 const clientDist = path.join(__dirname, '..', 'client', 'dist');
-app.use(express.static(clientDist));
-app.get('*', (_req, res) => {
-  const indexPath = path.join(clientDist, 'index.html');
-  if (fs.existsSync(indexPath)) {
-    res.sendFile(indexPath);
-  } else {
-    res.status(200).json({ message: 'HardwareForge API is running. Frontend not built yet.' });
-  }
-});
+const SPLIT_DEPLOY = process.env.SPLIT_DEPLOY === 'true';
+
+if (!SPLIT_DEPLOY && fs.existsSync(clientDist)) {
+  app.use(express.static(clientDist));
+  app.get('*', (_req, res) => {
+    res.sendFile(path.join(clientDist, 'index.html'));
+  });
+}
 
 // =====================
 //  启动服务器
