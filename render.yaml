@@ -1,0 +1,36 @@
+# HardwareForge Render 部署配置 (后端 API)
+# 使用方式：Render Dashboard > Blueprint 连接仓库自动部署
+# 需要手动添加：Persistent Disk -> 挂载路径 /opt/render/project/src/server/data
+
+services:
+  - type: web
+    name: hardwareforge
+    env: node
+    region: singapore
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: 10000
+      - key: SPLIT_DEPLOY
+        value: "true"
+      - key: CORS_ORIGIN
+        sync: false  # 在 Dashboard 中设为前端 Vercel 域名，如 https://hardwareforge.vercel.app
+      - key: JWT_SECRET
+        sync: false  # 在 Dashboard 中设置随机密钥
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_BASE_URL
+        value: https://api.deepseek.com/v1
+      - key: OPENAI_MODEL
+        value: deepseek-chat
+    disk:
+      name: data
+      mountPath: /opt/render/project/src/server/data
+      sizeGB: 1

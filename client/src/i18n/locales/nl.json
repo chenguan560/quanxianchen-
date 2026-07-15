@@ -1,0 +1,295 @@
+{
+  "app": {
+    "title": "HardwareForge — AI-gestuurde Hardware Project Generator"
+  },
+  "header": {
+    "home": "Home",
+    "settings": "Instellingen",
+    "languageSwitch": "Taal wijzigen",
+    "switchToLight": "Overschakelen naar lichte modus",
+    "switchToDark": "Overschakelen naar donkere modus"
+  },
+  "home": {
+    "subtitle": "Beschrijf uw hardwareproject in natuurlijke taal en laat AI een volledige specificatie genereren met BOM, bedradingsschema, 3D-lay-out en montage-instructies.",
+    "tryExample": "Probeer een voorbeeld:",
+    "examples": [
+      "Bouw een temperatuur- en vochtigheidsbewakingssysteem met Arduino, DHT22 en LCD-scherm met logging naar SD-kaart",
+      "Maak een slim plantenbewateringssysteem met ESP32, bodemvochtsensor en waterpomp met automatische planning",
+      "Ontwerp een Bluetooth-gestuurde RC-auto met een Arduino Nano, L298N motor driver en HC-05 module"
+    ],
+    "loading": "Uw hardwareproject wordt gegenereerd... Dit kan 10-30 seconden duren.",
+    "generateError": "Project genereren mislukt. Controleer uw API-sleutel en probeer het opnieuw.",
+    "recentProjects": "Recente Projecten"
+  },
+  "prompt": {
+    "placeholder": "Beschrijf uw hardwareproject... bijv. 'Bouw een temperatuur- en vochtigheidsbewakingssysteem met een Arduino, DHT22-sensor en LCD-scherm dat gegevens logt naar een SD-kaart'",
+    "generating": "Bezig met genereren...",
+    "generate": "Project Genereren"
+  },
+  "panel": {
+    "projectOverview": "Projectoverzicht",
+    "keyFeatures": "Belangrijkste Kenmerken",
+    "bom": "Materialenlijst (BOM)",
+    "wiringDiagram": "Bedradingsschema",
+    "mechanicalLayout": "3D Mechanische Lay-out",
+    "assemblyInstructions": "Montage-instructies",
+    "alternativeParts": "Alternatieve Onderdelen",
+    "pcbLayout": "PCB Lay-out",
+    "firmware": "Firmware",
+    "firmwareAndPCB": "Firmware & PCB"
+  },
+  "bom": {
+    "hash": "#",
+    "component": "Component",
+    "qty": "Aantal",
+    "category": "Categorie",
+    "price": "Prijs",
+    "subtotal": "Subtotaal",
+    "total": "Totaal"
+  },
+  "instructions": {
+    "estimatedTime": "Geschatte Tijd",
+    "toolsNeeded": "Benodigd Gereedschap"
+  },
+  "firmware": {
+    "noData": "Geen firmwaregegevens beschikbaar.",
+    "libraries": "Bibliotheken",
+    "setupGuide": "Installatiehandleiding",
+    "download": "Downloaden",
+    "copy": "Kopiëren",
+    "copied": "Gekopieerd"
+  },
+  "part": {
+    "noAlternatives": "Geen alternatieve onderdelen vermeld.",
+    "alternativesFor": "Alternatieven voor:"
+  },
+  "wiring": {
+    "noData": "Geen bedradingsgegevens beschikbaar."
+  },
+  "mech": {
+    "noData": "Geen mechanische lay-outgegevens beschikbaar."
+  },
+  "pcb": {
+    "noData": "Geen PCB lay-outgegevens beschikbaar.",
+    "topLayer": "Bovenste Laag",
+    "bottomLayer": "Onderste Laag",
+    "resetView": "Beeld Resetten"
+  },
+  "errorBoundary": {
+    "panelError": "Paneelfout",
+    "errorMessage": "Er is een fout opgetreden bij het weergeven van dit paneel.",
+    "retry": "Opnieuw"
+  },
+  "settings": {
+    "title": "Instellingen",
+    "subtitle": "Configureer uw API-sleutels, modelvoorkeuren en foutopsporingsopties.",
+    "sectionOpenai": "OpenAI Configuratie",
+    "openaiApiKey": "API-sleutel",
+    "openaiBaseUrl": "Basis-URL",
+    "openaiModel": "Model",
+    "openaiMaxTokens": "Max. tokens",
+    "openaiTemperature": "Temperatuur",
+    "sectionDebug": "Foutopsporingsopties",
+    "debugMode": "Foutopsporingsmodus",
+    "showPanelBorders": "Toon paneelranden",
+    "showGridOverlay": "Toon rasteroverlay",
+    "enablePerformanceMonitor": "Prestatiemeter inschakelen",
+    "sectionGeneral": "Algemeen",
+    "theme": "Thema",
+    "autoSaveEnabled": "Automatisch opslaan inschakelen",
+    "save": "Instellingen Opslaan",
+    "saving": "Bezig met opslaan...",
+    "saved": "Instellingen succesvol opgeslagen.",
+    "show": "Toon",
+    "hide": "Verberg",
+    "loading": "Instellingen laden...",
+    "loadError": "Instellingen laden mislukt.",
+    "saveError": "Instellingen opslaan mislukt."
+  },
+  "project": {
+    "loading": "Project laden...",
+    "notFound": "Project niet gevonden",
+    "backToHome": "Terug naar Home",
+    "back": "← Terug",
+    "delete": "Verwijderen",
+    "exportJson": "JSON exporteren",
+    "exportHtml": "HTML exporteren",
+    "exportMarkdown": "Exporteren als Markdown",
+    "deleteConfirm": "Weet u zeker dat u dit project wilt verwijderen?",
+    "cancel": "Annuleren",
+    "deleting": "Bezig met verwijderen...",
+    "deleteError": "Verwijderen van project mislukt",
+    "version": "Versie",
+    "versions": "Versies",
+    "currentVersion": "Huidige Versie",
+    "switchVersion": "Naar deze versie overschakelen",
+    "createVersion": "Nieuwe Versie Maken",
+    "versionPromptLabel": "Wijzigingsbeschrijving",
+    "versionPromptPlaceholder": "Beschrijf uw wijzigingen...",
+    "versionLabelPlaceholder": "v2.0 (optioneel)",
+    "versionDiff": "Verschil Vergelijken",
+    "versionCreated": "Versie succesvol aangemaakt",
+    "versionSwitched": "Overgeschakeld naar {label}",
+    "noDiff": "Geen verschillen"
+  },
+  "common": {
+    "back": "← Terug",
+    "error": "Fout"
+  },
+  "industrial": {
+    "loading": "Project laden...",
+    "notFound": "Project niet gevonden",
+    "backToHome": "Terug naar start",
+    "navbar": {
+      "chat": "Chat",
+      "chatTitle": "Chatpaneel schakelen",
+      "tabInfo": "Info",
+      "tabParts": "Onderdelen",
+      "tabWiring": "Bedrading",
+      "tabMech": "Mech",
+      "tabInstructions": "Instructies",
+      "searchPlaceholder": "Zoek een onderdeel",
+      "enrichWiring": "Bedrading verrijken",
+      "pdfDownload": "PDF downloaden",
+      "generateDoc": "Doc genereren",
+      "download": "Downloaden",
+      "publish": "Publiceren",
+      "deleteTitle": "Project verwijderen"
+    },
+    "chat": {
+      "title": "Chat",
+      "collapseTitle": "Chatpaneel inklappen",
+      "initialPrompt": "Stel een vraag of wijzig uw ontwerp.",
+      "thinking": "Denken...",
+      "suggestionsTitle": "Recente suggesties",
+      "accept": "Accepteren",
+      "ignore": "Negeren",
+      "placeholder": "Beschrijf een wijziging...",
+      "send": "Vraag",
+      "modeLight": "Licht",
+      "modeStandard": "Standaard",
+      "modePro": "Pro",
+      "errorMsg": "Verzoek mislukt, probeer opnieuw.",
+      "accepted": "Suggestie geaccepteerd: {{text}}",
+      "acceptFailed": "Accepteren mislukt: {{text}}"
+    },
+    "info": {
+      "regenerateImage": "Afbeelding opnieuw genereren",
+      "blueprint": "Blauwdruk",
+      "userDescription": "Gebruikersbeschrijving",
+      "blueprintDescription": "Blauwdrukbeschrijving",
+      "costTable": "Kostentabel",
+      "category": "Categorie",
+      "parts": "Onderdelen",
+      "cost": "Kosten",
+      "electrical": "Elektrisch",
+      "mechanical": "Mechanisch",
+      "total": "Totaal",
+      "projectOverview": "Projectoverzicht",
+      "dangerZone": "Gevarenzone: dit project permanent verwijderen",
+      "viewPlan": "Plan bekijken",
+      "deleteProject": "Project verwijderen"
+    },
+    "parts": {
+      "title": "Onderdelen en kosten",
+      "searchPlaceholder": "Zoek een onderdeel",
+      "categoryAll": "Categorie: Alle {{count}}",
+      "view3d": "3D-weergave",
+      "name": "Naam",
+      "qty": "Aantal",
+      "unit": "Eenheid",
+      "source": "Bron",
+      "subtotal": "Subtotaal",
+      "electrical": "Elektrisch ({{count}})",
+      "mechanical": "Mechanisch ({{count}})",
+      "totalEstimate": "Geschatte totale kosten"
+    },
+    "wiring": {
+      "title": "Schema",
+      "topology": "Bedradingstopologie",
+      "enrichWiring": "Bedrading verrijken",
+      "sensor": "Sensor",
+      "actuator": "Actuator",
+      "module": "Module",
+      "display": "Weergave",
+      "power": "Voeding"
+    },
+    "mech": {
+      "sidebarTitle": "3D Mech-weergave",
+      "mainTitle": "Transparante behuizing 3D-exploded view",
+      "mainUnit": "Hoofdbesturingseenheid",
+      "mainMCU": "Hoofd-MCU",
+      "sensor": "Sensor",
+      "actuator": "Actuator",
+      "placeholder": "3D-exploded view container"
+    },
+    "instructions": {
+      "title": "Instructies",
+      "breadcrumb": "Gereedschap & productie > Materialen > Instructies",
+      "progress": "{{current}} / {{total}}",
+      "partDrawing": "Onderdeeltekening",
+      "viewLarge": "Groot bekijken",
+      "pdfPage": "PDF-pagina: {{current}} / {{total}}"
+    },
+    "sourceNames": {
+      "amazon": "Amazon",
+      "aliexpress": "AliExpress",
+      "ebay": "eBay",
+      "supplier": "Leverancier"
+    },
+    "toast": {
+      "publishSuccess": "Project gepubliceerd",
+      "publishFailed": "Publiceren mislukt",
+      "enrichSuccess": "Bedrading verrijkt",
+      "enrichFailed": "Verrijking mislukt",
+      "downloadSuccess": "PDF geëxporteerd",
+      "downloadFailed": "PDF-export mislukt",
+      "deleteSuccess": "Project verwijderd",
+      "deleteFailed": "Verwijderen mislukt",
+      "docGenerated": "Document gegenereerd",
+      "docFailed": "Documentgeneratie mislukt"
+    }
+  },
+  "circuitsim": {
+    "title": "Circuitsimulatie",
+    "loading": "Circuitsimulatieproject laden...",
+    "notFound": "Project niet gevonden",
+    "backToHome": "Terug naar start",
+    "info": "Projectinformatie",
+    "schematic": "Schema",
+    "components": "Componenten",
+    "analyses": "Analyses",
+    "chat": "Interactieve Chat",
+    "infoTab": "Info",
+    "schematicTab": "Schema",
+    "componentsTab": "Componenten",
+    "analysesTab": "Analyses",
+    "chatTab": "Chat",
+    "runAnalysis": "Analyse uitvoeren",
+    "analysisType": "Analysetype",
+    "dcOp": "DC-werkpunt",
+    "acSweep": "AC sweep",
+    "transient": "Transiënte analyse",
+    "parameters": "Parameters",
+    "startFreq": "Startfrequentie",
+    "stopFreq": "Stopfrequentie",
+    "numPoints": "Aantal punten",
+    "stopTime": "Stoptijd",
+    "timeStep": "Tijdstap",
+    "noResults": "Geen analyseresultaten",
+    "componentName": "Naam",
+    "componentValue": "Waarde",
+    "componentType": "Type",
+    "componentPackage": "Verpakking",
+    "noComponents": "Geen componenten",
+    "noSchematic": "Geen schema beschikbaar",
+    "exportNetlist": "Netlijst exporteren",
+    "exportSchematic": "Schema exporteren",
+    "circuitTitle": "Circuittitel",
+    "description": "Beschrijving",
+    "chatPlaceholder": "Beschrijf wat u wilt wijzigen...",
+    "chatSend": "Verzenden",
+    "chatThinking": "Denken...",
+    "chatError": "Verzoek mislukt, probeer het opnieuw."
+  }
+}

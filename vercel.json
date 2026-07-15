@@ -1,0 +1,12 @@
+{
+  "buildCommand": "vite build --config client/vite.config.ts",
+  "outputDirectory": "client/dist",
+  "installCommand": "npm install",
+  "framework": "vite",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}

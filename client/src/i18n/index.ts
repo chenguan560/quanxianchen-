@@ -1,0 +1,32 @@
+import i18n from 'i18next';
+import { initReactI18next } from 'react-i18next';
+import zhCN from './locales/zh-CN.json';
+import en from './locales/en.json';
+import ja from './locales/ja.json';
+import ko from './locales/ko.json';
+import nl from './locales/nl.json';
+
+const savedLang = localStorage.getItem('hardwareforge-lang') || 'zh-CN';
+
+i18n.use(initReactI18next).init({
+  resources: {
+    'zh-CN': { translation: zhCN },
+    'en': { translation: en },
+    'ja': { translation: ja },
+    'ko': { translation: ko },
+    'nl': { translation: nl },
+  },
+  lng: savedLang,
+  fallbackLng: 'zh-CN',
+  interpolation: {
+    escapeValue: false,
+  },
+});
+
+// 同步 <html lang> 属性以提高可访问性
+i18n.on('languageChanged', (lng) => {
+  document.documentElement.lang = lng;
+});
+document.documentElement.lang = savedLang;
+
+export default i18n;

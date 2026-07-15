@@ -1,0 +1,295 @@
+{
+  "app": {
+    "title": "HardwareForge — AI搭載ハードウェアプロジェクト生成ツール"
+  },
+  "header": {
+    "home": "ホーム",
+    "settings": "設定",
+    "languageSwitch": "言語切替",
+    "switchToLight": "ライトモードに切り替え",
+    "switchToDark": "ダークモードに切り替え"
+  },
+  "home": {
+    "subtitle": "自然言語でハードウェアプロジェクトを説明するだけで、AIがBOM、配線図、3Dレイアウト、組立説明書を含む完全な仕様書を自動生成します。",
+    "tryExample": "サンプルを試す：",
+    "examples": [
+      "Arduino、DHT22、LCDディスプレイを使った温度湿度監視システムを構築し、データをSDカードに記録",
+      "ESP32、土壌湿度センサー、ウォーターポンプを使ったスマート植物灌水システムを自動作成",
+      "Arduino Nano、L298Nモータードライバー、HC-05モジュールを使ったBluetooth制御RCカーを設計"
+    ],
+    "loading": "ハードウェアプロジェクトを生成中... 10〜30秒かかる場合があります。",
+    "generateError": "プロジェクトの生成に失敗しました。APIキーを確認して再試行してください。",
+    "recentProjects": "最近のプロジェクト"
+  },
+  "prompt": {
+    "placeholder": "ハードウェアプロジェクトを説明してください... 例：「Arduino、DHT22センサー、LCDディスプレイを使った温度湿度監視システムを構築し、データをSDカードに記録」",
+    "generating": "生成中...",
+    "generate": "プロジェクトを生成"
+  },
+  "panel": {
+    "projectOverview": "プロジェクト概要",
+    "keyFeatures": "主な機能",
+    "bom": "部品表 (BOM)",
+    "wiringDiagram": "配線図",
+    "mechanicalLayout": "3D機械レイアウト",
+    "assemblyInstructions": "組立説明書",
+    "alternativeParts": "代替部品",
+    "pcbLayout": "PCBレイアウト",
+    "firmware": "ファームウェア",
+    "firmwareAndPCB": "ファームウェア & PCB"
+  },
+  "bom": {
+    "hash": "#",
+    "component": "部品",
+    "qty": "数量",
+    "category": "カテゴリ",
+    "price": "単価",
+    "subtotal": "小計",
+    "total": "合計"
+  },
+  "instructions": {
+    "estimatedTime": "所要時間",
+    "toolsNeeded": "必要な工具"
+  },
+  "part": {
+    "noAlternatives": "代替部品はありません。",
+    "alternativesFor": "代替品："
+  },
+  "firmware": {
+    "noData": "ファームウェアデータはありません。",
+    "libraries": "ライブラリ",
+    "setupGuide": "セットアップガイド",
+    "download": "ダウンロード",
+    "copy": "コピー",
+    "copied": "コピーしました"
+  },
+  "wiring": {
+    "noData": "配線データはありません。"
+  },
+  "mech": {
+    "noData": "機械レイアウトデータはありません。"
+  },
+  "pcb": {
+    "noData": "PCBレイアウトデータはありません。",
+    "topLayer": "トップレイヤー",
+    "bottomLayer": "ボトムレイヤー",
+    "resetView": "ビューをリセット"
+  },
+  "errorBoundary": {
+    "panelError": "パネルエラー",
+    "errorMessage": "このパネルのレンダリング中に問題が発生しました。",
+    "retry": "再試行"
+  },
+  "settings": {
+    "title": "設定",
+    "subtitle": "APIキー、モデル設定、デバッグオプションを構成します。",
+    "sectionOpenai": "OpenAI設定",
+    "openaiApiKey": "APIキー",
+    "openaiBaseUrl": "ベースURL",
+    "openaiModel": "モデル",
+    "openaiMaxTokens": "最大トークン数",
+    "openaiTemperature": "温度",
+    "sectionDebug": "デバッグオプション",
+    "debugMode": "デバッグモード",
+    "showPanelBorders": "パネル枠を表示",
+    "showGridOverlay": "グリッドオーバーレイを表示",
+    "enablePerformanceMonitor": "パフォーマンスモニターを有効化",
+    "sectionGeneral": "一般",
+    "theme": "テーマ",
+    "autoSaveEnabled": "自動保存を有効にする",
+    "save": "設定を保存",
+    "saving": "保存中...",
+    "saved": "設定を保存しました。",
+    "show": "表示",
+    "hide": "非表示",
+    "loading": "設定を読み込み中...",
+    "loadError": "設定の読み込みに失敗しました。",
+    "saveError": "設定の保存に失敗しました。"
+  },
+  "project": {
+    "loading": "プロジェクトを読み込み中...",
+    "notFound": "プロジェクトが見つかりません",
+    "backToHome": "ホームに戻る",
+    "back": "← 戻る",
+    "delete": "削除",
+    "exportJson": "JSON をエクスポート",
+    "exportHtml": "HTML をエクスポート",
+    "exportMarkdown": "Markdown をエクスポート",
+    "deleteConfirm": "このプロジェクトを削除してもよろしいですか？",
+    "cancel": "キャンセル",
+    "deleting": "削除中...",
+    "deleteError": "プロジェクトの削除に失敗しました",
+    "version": "バージョン",
+    "versions": "バージョン管理",
+    "currentVersion": "現在のバージョン",
+    "switchVersion": "このバージョンに切り替え",
+    "createVersion": "新バージョンを作成",
+    "versionPromptLabel": "変更内容",
+    "versionPromptPlaceholder": "変更内容を記述してください...",
+    "versionLabelPlaceholder": "v2.0（任意）",
+    "versionDiff": "差分比較",
+    "versionCreated": "バージョンが作成されました",
+    "versionSwitched": "{label} に切り替えました",
+    "noDiff": "差分はありません"
+  },
+  "common": {
+    "back": "← 戻る",
+    "error": "エラー"
+  },
+  "industrial": {
+    "loading": "プロジェクトを読み込み中...",
+    "notFound": "プロジェクトが見つかりません",
+    "backToHome": "ホームに戻る",
+    "navbar": {
+      "chat": "チャット",
+      "chatTitle": "チャットパネルを切り替え",
+      "tabInfo": "情報",
+      "tabParts": "部品",
+      "tabWiring": "配線",
+      "tabMech": "メカ",
+      "tabInstructions": "説明書",
+      "searchPlaceholder": "部品を検索",
+      "enrichWiring": "配線を充実",
+      "pdfDownload": "PDFダウンロード",
+      "generateDoc": "文書生成",
+      "download": "ダウンロード",
+      "publish": "公開",
+      "deleteTitle": "プロジェクトを削除"
+    },
+    "chat": {
+      "title": "チャット",
+      "collapseTitle": "チャットパネルを折りたたむ",
+      "initialPrompt": "質問するか、デザインを変更してください。",
+      "thinking": "考え中...",
+      "suggestionsTitle": "最近の提案",
+      "accept": "採用",
+      "ignore": "無視",
+      "placeholder": "変更内容を記述...",
+      "send": "問う",
+      "modeLight": "ライト版",
+      "modeStandard": "標準版",
+      "modePro": "プロ版",
+      "errorMsg": "リクエストに失敗しました。再試行してください。",
+      "accepted": "提案を採用しました：{{text}}",
+      "acceptFailed": "採用に失敗しました：{{text}}"
+    },
+    "info": {
+      "regenerateImage": "画像を再生成",
+      "blueprint": "ブループリント",
+      "userDescription": "ユーザー説明",
+      "blueprintDescription": "ブループリント説明",
+      "costTable": "コスト表",
+      "category": "カテゴリ",
+      "parts": "部品",
+      "cost": "費用",
+      "electrical": "電気",
+      "mechanical": "機械",
+      "total": "合計",
+      "projectOverview": "プロジェクト概要",
+      "dangerZone": "危険ゾーン：このプロジェクトを完全に削除",
+      "viewPlan": "計画を表示",
+      "deleteProject": "プロジェクトを削除"
+    },
+    "parts": {
+      "title": "部品とコスト",
+      "searchPlaceholder": "部品を検索",
+      "categoryAll": "カテゴリ：すべて {{count}}",
+      "view3d": "3Dビュー",
+      "name": "名称",
+      "qty": "数量",
+      "unit": "単位",
+      "source": "出典",
+      "subtotal": "小計",
+      "electrical": "電気 ({{count}})",
+      "mechanical": "機械 ({{count}})",
+      "totalEstimate": "推定総コスト"
+    },
+    "wiring": {
+      "title": "回路図",
+      "topology": "配線トポロジ",
+      "enrichWiring": "配線を充実",
+      "sensor": "センサー",
+      "actuator": "アクチュエータ",
+      "module": "モジュール",
+      "display": "ディスプレイ",
+      "power": "電源"
+    },
+    "mech": {
+      "sidebarTitle": "3Dメカビュー",
+      "mainTitle": "透明シェル3D分解図",
+      "mainUnit": "主制御ユニット",
+      "mainMCU": "メインMCU",
+      "sensor": "センサー",
+      "actuator": "アクチュエータ",
+      "placeholder": "3D分解図コンテナ"
+    },
+    "instructions": {
+      "title": "説明書",
+      "breadcrumb": "工具と製造 > 材料 > 説明書",
+      "progress": "{{current}} / {{total}}",
+      "partDrawing": "部品図",
+      "viewLarge": "拡大表示",
+      "pdfPage": "PDFページ：{{current}} / {{total}}"
+    },
+    "sourceNames": {
+      "amazon": "Amazon",
+      "aliexpress": "AliExpress",
+      "ebay": "eBay",
+      "supplier": "サプライヤー"
+    },
+    "toast": {
+      "publishSuccess": "プロジェクトが公開されました",
+      "publishFailed": "公開に失敗しました",
+      "enrichSuccess": "配線が強化されました",
+      "enrichFailed": "強化に失敗しました",
+      "downloadSuccess": "PDFがエクスポートされました",
+      "downloadFailed": "PDFのエクスポートに失敗しました",
+      "deleteSuccess": "プロジェクトが削除されました",
+      "deleteFailed": "削除に失敗しました",
+      "docGenerated": "ドキュメントが生成されました",
+      "docFailed": "ドキュメント生成に失敗しました"
+    }
+  },
+  "circuitsim": {
+    "title": "回路シミュレーション",
+    "loading": "回路シミュレーションプロジェクトを読み込み中...",
+    "notFound": "プロジェクトが見つかりません",
+    "backToHome": "ホームに戻る",
+    "info": "プロジェクト情報",
+    "schematic": "回路図",
+    "components": "部品",
+    "analyses": "解析",
+    "chat": "対話型チャット",
+    "infoTab": "情報",
+    "schematicTab": "回路図",
+    "componentsTab": "部品",
+    "analysesTab": "解析",
+    "chatTab": "チャット",
+    "runAnalysis": "解析を実行",
+    "analysisType": "解析タイプ",
+    "dcOp": "DC動作点",
+    "acSweep": "ACスイープ",
+    "transient": "過渡解析",
+    "parameters": "パラメータ",
+    "startFreq": "開始周波数",
+    "stopFreq": "終了周波数",
+    "numPoints": "ポイント数",
+    "stopTime": "停止時間",
+    "timeStep": "時間ステップ",
+    "noResults": "解析結果がありません",
+    "componentName": "名前",
+    "componentValue": "値",
+    "componentType": "タイプ",
+    "componentPackage": "パッケージ",
+    "noComponents": "部品がありません",
+    "noSchematic": "回路図がありません",
+    "exportNetlist": "ネットリストをエクスポート",
+    "exportSchematic": "回路図をエクスポート",
+    "circuitTitle": "回路タイトル",
+    "description": "説明",
+    "chatPlaceholder": "変更内容を記述してください...",
+    "chatSend": "送信",
+    "chatThinking": "考え中...",
+    "chatError": "リクエストに失敗しました。再試行してください。"
+  }
+}

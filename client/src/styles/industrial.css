@@ -1,0 +1,1599 @@
+/* ===================================================================
+   Industrial Design Collaboration Platform — 独立主题样式
+   色系：紫色 #6C5DD3 + 绿色 #4CAF50 + 浅灰极简风
+   =================================================================== */
+
+/* ===== 1. Design Tokens ===== */
+.industrial-theme {
+  /* -- Primary palette -- */
+  --ind-primary: #6C5DD3;
+  --ind-primary-light: #8B7DE8;
+  --ind-primary-dark: #4F3FA8;
+  --ind-accent: #4CAF50;
+  --ind-accent-light: #66BB6A;
+
+  /* -- Neutrals -- */
+  --ind-bg: #F5F5F5;
+  --ind-surface: #FFFFFF;
+  --ind-surface-hover: #FAFAFA;
+  --ind-border: #E8E8E8;
+  --ind-border-light: #F0F0F0;
+
+  /* -- Text -- */
+  --ind-text-primary: #212121;
+  --ind-text-secondary: #616161;
+  --ind-text-muted: #9E9E9E;
+
+  /* -- Semantic -- */
+  --ind-success: #4CAF50;
+  --ind-warning: #FF9800;
+  --ind-error: #F44336;
+  --ind-info: #2196F3;
+
+  /* -- Navigation -- */
+  --ind-nav-bg: #FFFFFF;
+  --ind-nav-height: 56px;
+  --ind-tab-active-bg: #212121;
+  --ind-tab-active-text: #FFFFFF;
+
+  /* -- Chat panel -- */
+  --ind-chat-width: 30%;
+  --ind-chat-min-width: 320px;
+  --ind-chat-bg: #FFFFFF;
+
+  /* -- Shadows -- */
+  --ind-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06);
+  --ind-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --ind-shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
+
+  /* -- Radius -- */
+  --ind-radius-sm: 6px;
+  --ind-radius-md: 8px;
+  --ind-radius-lg: 12px;
+  --ind-radius-full: 999px;
+
+  /* -- Transitions -- */
+  --ind-transition-fast: 150ms ease;
+  --ind-transition-normal: 250ms ease;
+
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: var(--ind-text-primary);
+  background: var(--ind-bg);
+}
+
+/* ===== 2. Layout ===== */
+
+/* 主容器 — 三栏布局 */
+.industrial-layout {
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--ind-bg);
+}
+
+/* 左侧聊天面板 (30%) */
+.industrial-chat {
+  width: var(--ind-chat-width);
+  min-width: var(--ind-chat-min-width);
+  max-width: 480px;
+  background: var(--ind-chat-bg);
+  border-right: 1px solid var(--ind-border);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  transition: margin-left var(--ind-transition-normal), opacity var(--ind-transition-normal);
+}
+
+/* 右侧内容区 (70%) */
+.industrial-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100vh;
+}
+
+/* Chat collapsed at all widths — allows desktop collapse too */
+.industrial-chat.collapsed {
+  width: 0;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0;
+  opacity: 0;
+  border-right: none;
+  margin-left: 0;
+}
+
+/* ===== 3. 顶部导航栏 ===== */
+.industrial-navbar {
+  height: var(--ind-nav-height);
+  background: var(--ind-nav-bg);
+  border-bottom: 1px solid var(--ind-border);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.industrial-navbar .nav-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+/* 返回按钮 */
+.btn-back-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: none;
+  border-radius: var(--ind-radius-sm);
+  background: transparent;
+  color: var(--ind-text-secondary);
+  font-size: 0.82rem;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background var(--ind-transition-fast), color var(--ind-transition-fast), gap var(--ind-transition-fast);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.btn-back-nav:hover {
+  background: var(--ind-surface-hover);
+  color: var(--ind-primary);
+  gap: 8px;
+}
+
+.btn-back-nav:active {
+  background: var(--ind-border-light);
+}
+
+.btn-back-nav .back-arrow-icon {
+  transition: transform var(--ind-transition-fast);
+  flex-shrink: 0;
+}
+
+.btn-back-nav:hover .back-arrow-icon {
+  transform: translateX(-2px);
+}
+
+.industrial-navbar .nav-left .project-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ind-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.industrial-navbar .nav-left .chip-icon {
+  width: 28px;
+  height: 28px;
+  background: var(--ind-primary);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+/* 标签页 Tab */
+.industrial-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 100%;
+}
+
+.industrial-tab {
+  height: 100%;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--ind-text-secondary);
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  position: relative;
+  transition: color var(--ind-transition-fast), background var(--ind-transition-fast);
+  white-space: nowrap;
+  font-family: inherit;
+}
+
+.industrial-tab:hover {
+  color: var(--ind-text-primary);
+  background: var(--ind-surface-hover);
+}
+
+.industrial-tab.active {
+  background: var(--ind-tab-active-bg);
+  color: var(--ind-tab-active-text);
+}
+
+.industrial-tab.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 8px;
+  right: 8px;
+  height: 2px;
+  background: var(--ind-primary);
+}
+
+.industrial-tab .badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  background: var(--ind-error);
+  color: white;
+}
+
+/* 右侧按钮 */
+.industrial-navbar .nav-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.industrial-navbar .nav-right .search-input {
+  height: 32px;
+  padding: 0 12px 0 28px;
+  border: 1px solid var(--ind-border);
+  border-radius: var(--ind-radius-sm);
+  font-size: 0.8rem;
+  background: var(--ind-bg);
+  color: var(--ind-text-primary);
+  outline: none;
+  width: 180px;
+  transition: border-color var(--ind-transition-fast);
+  font-family: inherit;
+}
+
+.industrial-navbar .nav-right .search-input:focus {
+  border-color: var(--ind-primary);
+}
+
+.nav-search-shell {
+  position: relative;
+}
+
+.nav-search-icon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ind-text-muted);
+  font-size: 0.8rem;
+}
+
+.btn-ind {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: var(--ind-radius-sm);
+  border: 1px solid var(--ind-border);
+  background: var(--ind-surface);
+  color: var(--ind-text-secondary);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all var(--ind-transition-fast);
+  font-family: inherit;
+  white-space: nowrap;
+}
+
+.btn-ind:hover {
+  background: var(--ind-surface-hover);
+  border-color: var(--ind-text-muted);
+}
+
+.btn-ind-primary {
+  background: var(--ind-primary);
+  color: white;
+  border-color: var(--ind-primary);
+}
+
+.btn-ind-primary:hover {
+  background: var(--ind-primary-light);
+  border-color: var(--ind-primary-light);
+}
+
+.btn-ind-accent {
+  background: var(--ind-accent);
+  color: white;
+  border-color: var(--ind-accent);
+}
+
+.btn-ind-accent:hover {
+  background: var(--color-teal-700);
+  border-color: var(--color-teal-700);
+}
+
+.btn-ind-danger {
+  background: transparent;
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
+
+.btn-ind-danger:hover {
+  background: var(--color-error);
+  border-color: var(--color-error);
+  color: #fff;
+}
+
+.btn-ind-cyan {
+  background: #00BCD4;
+  color: white;
+  border-color: #00BCD4;
+}
+
+.btn-ind-cyan:hover {
+  background: #14cfe6;
+  border-color: #14cfe6;
+}
+
+.btn-ind-danger {
+  background: var(--ind-error);
+  color: white;
+  border-color: var(--ind-error);
+}
+
+.btn-ind-danger:hover {
+  background: #E53935;
+  border-color: #E53935;
+}
+
+/* ===== 4. 聊天面板 ===== */
+.chat-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: var(--ind-chat-bg);
+}
+
+.chat-header {
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid var(--ind-border);
+  position: relative;
+}
+
+.chat-header h3 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ind-text-primary);
+}
+
+.chat-header p {
+  font-size: 0.75rem;
+  color: var(--ind-text-muted);
+  margin-top: 2px;
+}
+
+.chat-version-badge {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--ind-accent);
+  background: color-mix(in srgb, var(--ind-accent) 12%, transparent);
+  padding: 1px 8px;
+  border-radius: 10px;
+  margin-top: 4px;
+}
+
+.chat-collapse-btn {
+  position: absolute;
+  right: 18px;
+  top: 14px;
+  border: none;
+  background: transparent;
+  color: var(--ind-text-muted);
+  cursor: pointer;
+}
+
+.chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.chat-message {
+  display: flex;
+  gap: 10px;
+  max-width: 90%;
+}
+
+.chat-message.ai {
+  align-self: flex-start;
+}
+
+.chat-message.user {
+  align-self: flex-end;
+  flex-direction: row-reverse;
+}
+
+.chat-message .avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.chat-message.ai .avatar {
+  background: var(--ind-primary);
+  color: white;
+}
+
+.chat-message.user .avatar {
+  background: var(--ind-accent);
+  color: white;
+}
+
+.chat-message .bubble {
+  padding: 10px 14px;
+  border-radius: var(--ind-radius-md);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.chat-message.ai .bubble {
+  background: var(--ind-bg);
+  color: var(--ind-text-primary);
+  border-bottom-left-radius: 2px;
+}
+
+.chat-message.user .bubble {
+  background: var(--ind-primary);
+  color: white;
+  border-bottom-right-radius: 2px;
+}
+
+.chat-message .bubble .timestamp {
+  display: block;
+  font-size: 0.65rem;
+  color: var(--ind-text-muted);
+  margin-top: 6px;
+}
+
+.chat-message.user .bubble .timestamp {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.chat-input-area {
+  padding: 12px 16px 16px;
+  border-top: 1px solid var(--ind-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.chat-input-area textarea {
+  min-height: 40px;
+  max-height: 96px;
+  padding: 10px 14px;
+  border: 1px solid var(--ind-border);
+  border-radius: var(--ind-radius-md);
+  font-size: 0.82rem;
+  font-family: inherit;
+  resize: none;
+  outline: none;
+  background: var(--ind-bg);
+  color: var(--ind-text-primary);
+  transition: border-color var(--ind-transition-fast);
+  line-height: 1.4;
+}
+
+.chat-input-area textarea:focus {
+  border-color: var(--ind-primary);
+}
+
+.chat-input-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chat-ask-btn {
+  min-width: 52px;
+  height: 36px;
+  border-radius: 10px;
+  border: none;
+  background: var(--ind-accent);
+  color: white;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chat-ask-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.chat-mode-select {
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--ind-border);
+  border-radius: 10px;
+  background: var(--ind-surface);
+  color: var(--ind-text-primary);
+}
+
+.chat-suggestions {
+  border-top: 1px solid var(--ind-border);
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.chat-suggestions-title {
+  font-size: 0.78rem;
+  color: var(--ind-text-muted);
+}
+
+.chat-suggestion-card {
+  border: 1px solid var(--ind-border);
+  border-radius: 10px;
+  padding: 10px;
+  background: var(--ind-bg);
+}
+
+.chat-suggestion-text {
+  font-size: 0.78rem;
+  color: var(--ind-text-primary);
+  line-height: 1.5;
+}
+
+.chat-suggestion-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.chat-suggestion-btn {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--ind-border);
+  cursor: pointer;
+  font-size: 0.75rem;
+}
+
+.chat-suggestion-btn.accept {
+  background: var(--ind-accent);
+  color: white;
+  border-color: var(--ind-accent);
+}
+
+.chat-suggestion-btn.ignore {
+  background: white;
+  color: var(--ind-text-secondary);
+}
+
+/* ===== 5. 内容区通用 ===== */
+.industrial-content-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 18px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  background: #f7f7f7;
+}
+
+/* 信息卡片 */
+.ind-card {
+  background: var(--ind-surface);
+  border: 1px solid var(--ind-border);
+  border-radius: var(--ind-radius-lg);
+  padding: 20px;
+  box-shadow: var(--ind-shadow-sm);
+}
+
+.ind-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.ind-card-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ind-text-primary);
+}
+
+/* ===== 6. 信息标签页 ===== */
+.info-summary {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.info-summary .thumbnail {
+  width: 200px;
+  height: 140px;
+  background: linear-gradient(135deg, var(--ind-primary-light), var(--ind-primary));
+  border-radius: var(--ind-radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 2rem;
+  flex-shrink: 0;
+}
+
+.info-summary .details {
+  flex: 1;
+}
+
+.info-summary .details p {
+  font-size: 0.88rem;
+  color: var(--ind-text-secondary);
+  line-height: 1.6;
+}
+
+.info-features {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.info-features .tag {
+  padding: 4px 12px;
+  background: var(--ind-bg);
+  border: 1px solid var(--ind-border-light);
+  border-radius: var(--ind-radius-full);
+  font-size: 0.78rem;
+  color: var(--ind-text-secondary);
+}
+
+/* 规格标注线 */
+.spec-annotation {
+  position: relative;
+  padding: 16px 0;
+  margin: 12px 0;
+}
+
+.spec-annotation .dim-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.spec-annotation .dim-line .line {
+  flex: 1;
+  height: 1px;
+  background: var(--ind-text-muted);
+  position: relative;
+}
+
+.spec-annotation .dim-line .line::before,
+.spec-annotation .dim-line .line::after {
+  content: '';
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-top: 2px solid var(--ind-text-muted);
+  right: 0;
+  top: -4px;
+}
+
+.spec-annotation .dim-line .line::before {
+  left: 0;
+  right: auto;
+  border-top: none;
+  border-bottom: 2px solid var(--ind-text-muted);
+  top: -4px;
+}
+
+.spec-annotation .dim-label {
+  font-size: 0.78rem;
+  color: var(--ind-text-secondary);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* ===== 7. 零件/成本表 ===== */
+.ind-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.ind-table th {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 2px solid var(--ind-border);
+  color: var(--ind-text-secondary);
+  font-weight: 600;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.ind-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--ind-border-light);
+  color: var(--ind-text-primary);
+}
+
+.ind-table tr:hover td {
+  background: var(--ind-surface-hover);
+}
+
+.ind-table .category-row td {
+  font-weight: 600;
+  background: var(--ind-bg);
+  color: var(--ind-text-primary);
+}
+
+.ind-table .total-row td {
+  font-weight: 700;
+  border-top: 2px solid var(--ind-text-primary);
+  border-bottom: none;
+}
+
+.ind-table .text-right {
+  text-align: right;
+}
+
+.ind-table .text-muted {
+  color: var(--ind-text-muted);
+}
+
+.ind-cost-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.ind-cost-item {
+  text-align: center;
+  padding: 16px;
+  background: var(--ind-bg);
+  border-radius: var(--ind-radius-md);
+}
+
+.ind-cost-item .label {
+  font-size: 0.75rem;
+  color: var(--ind-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.ind-cost-item .value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--ind-text-primary);
+  margin-top: 4px;
+}
+
+.ind-cost-item .value.accent {
+  color: var(--ind-primary);
+}
+
+/* 危险区 */
+.danger-zone {
+  margin-top: 20px;
+  padding: 16px;
+  border: 1px solid var(--ind-error);
+  border-radius: var(--ind-radius-md);
+  background: #FFF5F5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.danger-zone .warning-text {
+  font-size: 0.82rem;
+  color: var(--ind-error);
+  font-weight: 500;
+}
+
+/* ===== 8. 布线标签页 ===== */
+.wiring-canvas {
+  width: 100%;
+  height: 400px;
+  background: var(--ind-surface);
+  border: 1px solid var(--ind-border);
+  border-radius: var(--ind-radius-md);
+  position: relative;
+  overflow: hidden;
+}
+
+.wiring-canvas svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* ===== 9. 3D 机械标签页 ===== */
+.mech-viewer {
+  width: 100%;
+  height: 450px;
+  background: linear-gradient(180deg, var(--ind-bg) 0%, var(--ind-surface) 100%);
+  border: 1px solid var(--ind-border);
+  border-radius: var(--ind-radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ind-text-muted);
+  font-size: 0.9rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.mech-viewer .placeholder-3d {
+  text-align: center;
+}
+
+.mech-viewer .placeholder-3d .icon {
+  font-size: 3rem;
+  margin-bottom: 12px;
+  opacity: 0.3;
+}
+
+.industrial-loading {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: #f6f6f6;
+}
+
+.project-caret {
+  color: var(--ind-text-muted);
+  font-size: 0.8rem;
+}
+
+.nav-chat-toggle {
+  margin-right: 6px;
+}
+
+.ind-workspace {
+  display: grid;
+  grid-template-columns: minmax(420px, 58%) minmax(320px, 42%);
+  gap: 20px;
+  align-items: start;
+}
+
+.ind-preview-shell,
+.ind-info-shell {
+  min-width: 0;
+}
+
+.ind-preview-stage {
+  position: relative;
+  min-height: 520px;
+  border: 1px solid var(--ind-border);
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 50% 18%, rgba(255,255,255,0.92), rgba(255,255,255,0) 46%),
+    linear-gradient(180deg, #dfdfdf 0%, #f4f4f4 100%);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  box-shadow: var(--ind-shadow-sm);
+}
+
+.ind-device-card {
+  width: min(74%, 540px);
+  aspect-ratio: 1.8 / 1;
+  border-radius: 34px;
+  background: linear-gradient(145deg, #5b5d62, #1f2024 62%);
+  box-shadow: 0 40px 70px rgba(0, 0, 0, 0.18);
+  transform: rotate(-24deg) skewX(-8deg);
+  position: relative;
+  overflow: hidden;
+}
+
+.ind-device-camera-bar {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  width: 34%;
+  height: 20%;
+  border-radius: 18px;
+  background: linear-gradient(145deg, rgba(130,0,0,0.85), rgba(42,19,24,0.92));
+}
+
+.ind-device-screen {
+  position: absolute;
+  inset: 16% 12% 16% 12%;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #252629, #101114);
+  padding: 18px;
+  color: rgba(255,255,255,0.92);
+}
+
+.ind-device-screen-title {
+  font-size: 1rem;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.ind-device-screen-copy {
+  font-size: 0.78rem;
+  line-height: 1.6;
+  color: rgba(255,255,255,0.72);
+}
+
+.ind-device-dock {
+  position: absolute;
+  bottom: 18px;
+  left: 16px;
+  width: 42px;
+  height: 18px;
+  border-radius: 6px;
+  background: rgba(255,255,255,0.12);
+}
+
+.ind-dim {
+  position: absolute;
+  color: #4b5563;
+  font-size: 0.92rem;
+}
+
+.ind-dim-top {
+  top: 112px;
+  left: 50%;
+  transform: translateX(-20%);
+}
+
+.ind-dim-right {
+  right: 94px;
+  top: 170px;
+}
+
+.ind-dim-bottom {
+  bottom: 86px;
+  left: 50%;
+  transform: translateX(12%);
+}
+
+.ind-preview-toolbar {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 0 8px;
+}
+
+.ind-project-title {
+  font-size: 1.9rem;
+  font-weight: 700;
+  color: var(--ind-text-primary);
+  margin: 2px 0 14px;
+}
+
+.ind-project-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.ind-project-tag {
+  padding: 6px 12px;
+  border: 1px solid var(--ind-border);
+  border-radius: var(--ind-radius-full);
+  background: #fff;
+  color: var(--ind-text-secondary);
+  font-size: 0.78rem;
+}
+
+.ind-detail-block {
+  margin-bottom: 16px;
+}
+
+.ind-detail-label {
+  font-size: 0.82rem;
+  color: var(--ind-text-muted);
+  margin-bottom: 8px;
+}
+
+.ind-detail-box {
+  min-height: 88px;
+  padding: 12px 14px;
+  border: 1px solid var(--ind-border);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ind-text-primary);
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+
+.ind-detail-text {
+  padding: 4px 0 10px;
+  color: var(--ind-text-secondary);
+  line-height: 1.7;
+}
+
+.parts-topbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.parts-filter-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.parts-search-wrapper {
+  position: relative;
+}
+
+.parts-search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ind-text-muted);
+}
+
+.parts-search-wrapper .search-box {
+  padding-left: 32px;
+}
+
+.part-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.part-icon {
+  color: var(--ind-text-muted);
+}
+
+.part-sources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.part-source-tag {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #f3f4f6;
+  color: var(--ind-text-secondary);
+  font-size: 0.72rem;
+}
+
+.part-source-tag.current {
+  background: rgba(245, 158, 11, 0.12);
+  color: #d97706;
+}
+
+.part-added {
+  color: var(--ind-success);
+  font-weight: 700;
+}
+
+.wiring-layout,
+.mech-layout {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 16px;
+}
+
+.wiring-filter-list,
+.mech-tree {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wiring-filter-chip {
+  width: 100%;
+  text-align: left;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 12px;
+  cursor: pointer;
+  background: #f4f4f5;
+  color: #111827;
+}
+
+.wiring-filter-chip.sensor {
+  background: rgba(96, 165, 250, 0.14);
+}
+
+.wiring-filter-chip.actuator {
+  background: rgba(251, 191, 36, 0.14);
+}
+
+.wiring-filter-chip.module {
+  background: rgba(167, 139, 250, 0.14);
+}
+
+.wiring-filter-chip.display {
+  background: rgba(52, 211, 153, 0.14);
+}
+
+.wiring-legend-stack {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--ind-text-secondary);
+  font-size: 0.82rem;
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 8px;
+}
+
+.legend-dot.sensor {
+  background: #60A5FA;
+}
+
+.legend-dot.power {
+  background: #F59E0B;
+}
+
+.mech-tree-group {
+  border: 1px solid var(--ind-border);
+  border-radius: 10px;
+  padding: 10px;
+  background: var(--ind-bg);
+}
+
+.mech-tree-title {
+  font-size: 0.78rem;
+  color: var(--ind-text-muted);
+  margin-bottom: 8px;
+}
+
+.mech-tree-item {
+  font-size: 0.84rem;
+  color: var(--ind-text-primary);
+  padding: 6px 0;
+}
+
+.mech-viewer--axes {
+  position: relative;
+}
+
+.mech-axis {
+  position: absolute;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.axis-x {
+  left: 18px;
+  bottom: 18px;
+  color: #ef4444;
+}
+
+.axis-y {
+  left: 18px;
+  bottom: 44px;
+  color: #22c55e;
+}
+
+.axis-z {
+  left: 18px;
+  bottom: 70px;
+  color: #3b82f6;
+}
+
+.instructions-progress {
+  font-size: 0.82rem;
+  color: var(--ind-text-secondary);
+}
+
+.instructions-breadcrumb {
+  font-size: 0.78rem;
+  color: var(--ind-text-muted);
+  margin-bottom: 14px;
+}
+
+.instruction-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.instruction-thumbnail-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.instruction-thumbnail {
+  width: 80px;
+  height: 56px;
+  border: 1px solid var(--ind-border);
+  border-radius: 8px;
+  background: linear-gradient(145deg, #d1d5db, #f3f4f6);
+  display: grid;
+  place-items: center;
+  color: var(--ind-text-secondary);
+  font-size: 0.72rem;
+}
+
+.instructions-footer {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ind-border);
+  text-align: right;
+  font-size: 0.8rem;
+  color: var(--ind-text-secondary);
+}
+
+/* ===== 10. 说明书标签页 ===== */
+.instructions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.instruction-step {
+  display: flex;
+  gap: 16px;
+  padding: 16px;
+  background: var(--ind-surface);
+  border: 1px solid var(--ind-border);
+  border-radius: var(--ind-radius-md);
+  transition: box-shadow var(--ind-transition-fast);
+}
+
+.instruction-step:hover {
+  box-shadow: var(--ind-shadow-md);
+}
+
+.instruction-step .step-number {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--ind-primary);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.instruction-step .step-body {
+  flex: 1;
+}
+
+.instruction-step .step-body h4 {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ind-text-primary);
+  margin-bottom: 4px;
+}
+
+.instruction-step .step-body p {
+  font-size: 0.82rem;
+  color: var(--ind-text-secondary);
+  line-height: 1.5;
+}
+
+.instruction-step .step-body .warnings {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.instruction-step .step-body .warnings .warning-tag {
+  padding: 2px 10px;
+  background: #FFF3E0;
+  color: #E65100;
+  border-radius: var(--ind-radius-full);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+/* ===== 11. 零件搜索区 ===== */
+.parts-search-area {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.parts-search-area .search-box {
+  flex: 1;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--ind-border);
+  border-radius: var(--ind-radius-sm);
+  font-size: 0.82rem;
+  background: var(--ind-bg);
+  color: var(--ind-text-primary);
+  outline: none;
+  font-family: inherit;
+  transition: border-color var(--ind-transition-fast);
+}
+
+.parts-search-area .search-box:focus {
+  border-color: var(--ind-primary);
+}
+
+/* ===== 12. 响应式 ===== */
+
+/* < 1024px: 折叠聊天面板 */
+@media (max-width: 1024px) {
+  .industrial-chat {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 100;
+    box-shadow: var(--ind-shadow-lg);
+    width: 380px;
+  }
+
+  .industrial-chat.collapsed {
+    margin-left: -380px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .chat-toggle-btn {
+    display: flex !important;
+  }
+}
+
+.chat-toggle-btn {
+  display: none;
+  position: fixed;
+  bottom: 20px;
+  left: 20px;
+  z-index: 101;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--ind-primary);
+  color: white;
+  border: none;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  box-shadow: var(--ind-shadow-md);
+  transition: background var(--ind-transition-fast);
+}
+
+.chat-toggle-btn:hover {
+  background: var(--ind-primary-light);
+}
+
+/* < 768px: 导航标签折叠 */
+@media (max-width: 768px) {
+  .industrial-tabs {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .industrial-tab {
+    padding: 0 12px;
+    font-size: 0.78rem;
+  }
+
+  .industrial-navbar .nav-right .search-input {
+    width: 120px;
+  }
+
+  .industrial-content-area {
+    padding: 16px;
+  }
+
+  .ind-workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .wiring-layout,
+  .mech-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .info-summary {
+    flex-direction: column;
+  }
+
+  .info-summary .thumbnail {
+    width: 100%;
+    height: 120px;
+  }
+
+  .ind-cost-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .industrial-chat {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .industrial-chat.collapsed {
+    margin-left: -100%;
+  }
+}
+
+/* ===== 13. Scrollbar ===== */
+.industrial-theme ::-webkit-scrollbar {
+  width: 6px;
+}
+
+.industrial-theme ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.industrial-theme ::-webkit-scrollbar-thumb {
+  background: var(--ind-border);
+  border-radius: 3px;
+}
+
+.industrial-theme ::-webkit-scrollbar-thumb:hover {
+  background: var(--ind-text-muted);
+}
+
+/* =============================================
+   EditableTitle — 工业主题适配
+   ============================================= */
+
+/* Navbar 中 project-title 内嵌 editable-title */
+.industrial-navbar .nav-left .project-title .editable-title-display,
+.industrial-navbar .nav-left .project-title .editable-title-input {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ind-text-primary);
+}
+
+.industrial-navbar .nav-left .project-title .editable-title-display {
+  border-bottom: 1px dashed transparent;
+  cursor: text;
+  transition: border-color 0.2s;
+}
+.industrial-navbar .nav-left .project-title .editable-title-display:hover {
+  border-bottom-color: var(--ind-primary);
+}
+
+.industrial-navbar .nav-left .project-title .editable-title-input {
+  background: var(--ind-bg);
+  border: 1px solid var(--ind-primary);
+  border-radius: var(--ind-radius-sm, 4px);
+  padding: 2px 4px;
+  outline: none;
+  width: 100%;
+  min-width: 80px;
+  box-sizing: border-box;
+}
+
+.industrial-navbar .nav-left .project-title .editable-title-edit-icon {
+  opacity: 0;
+  margin-left: 4px;
+  font-size: 0.75rem;
+  color: var(--ind-text-muted);
+  transition: opacity 0.2s;
+}
+.industrial-navbar .nav-left .project-title .editable-title-display:hover .editable-title-edit-icon {
+  opacity: 0.6;
+}
+
+/* InfoTab .ind-project-title 内嵌 editable-title */
+.ind-project-title .editable-title-display,
+.ind-project-title .editable-title-input {
+  font-size: 1.9rem;
+  font-weight: 700;
+  color: var(--ind-text-primary);
+}
+
+.ind-project-title .editable-title-display {
+  border-bottom: 2px dashed transparent;
+  cursor: text;
+  transition: border-color 0.2s;
+}
+.ind-project-title .editable-title-display:hover {
+  border-bottom-color: var(--ind-primary);
+}
+
+.ind-project-title .editable-title-input {
+  background: var(--ind-bg);
+  border: 2px solid var(--ind-primary);
+  border-radius: var(--ind-radius-sm, 6px);
+  padding: 2px 6px;
+  outline: none;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.ind-project-title .editable-title-edit-icon {
+  opacity: 0;
+  margin-left: 6px;
+  font-size: 1rem;
+  color: var(--ind-text-muted);
+  transition: opacity 0.2s;
+}
+.ind-project-title .editable-title-display:hover .editable-title-edit-icon {
+  opacity: 0.6;
+}
+
+/* 编辑态 input 聚焦高亮 */
+.ind-project-title .editable-title-input:focus,
+.industrial-navbar .nav-left .project-title .editable-title-input:focus {
+  box-shadow: 0 0 0 3px rgba(0, 103, 105, 0.2);
+}
+
+
+/* ===== 蓝图模式 ===== */
+.mech-blueprint-layout .mech-sidebar {
+  border-color: #1a4a7a;
+  background: #0a1a2e;
+}
+.mech-blueprint-layout .mech-sidebar .ind-card-title {
+  color: #93C5FD;
+}
+.mech-blueprint-layout .mech-tree-title {
+  color: #60A5FA;
+}
+.mech-blueprint-layout .mech-tree-item {
+  color: #BFDBFE;
+}
+.mech-blueprint-layout .mech-tree-item:hover {
+  background: rgba(96, 165, 250, 0.1);
+}
+.mech-main-card--blueprint {
+  border-color: #1a4a7a !important;
+  background: #0a1a2e !important;
+}
+.mech-main-card--blueprint .ind-card-title {
+  color: #93C5FD;
+}
+.mech-main-card--blueprint .mech-viewer {
+  background: #0a1929;
+  border-radius: var(--ind-radius-md);
+  overflow: hidden;
+}
