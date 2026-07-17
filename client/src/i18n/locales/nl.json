@@ -87,13 +87,18 @@
     "openaiApiKey": "API-sleutel",
     "openaiBaseUrl": "Basis-URL",
     "openaiModel": "Model",
+    "openaiModelPro": "Pro Model",
     "openaiMaxTokens": "Max. tokens",
     "openaiTemperature": "Temperatuur",
     "sectionDebug": "Foutopsporingsopties",
     "debugMode": "Foutopsporingsmodus",
+    "debugModeDesc": "Indien ingeschakeld worden gedetailleerde foutopsporingslogboeken naar de browserconsole geschreven om lay-out- en weergaveproblemen te diagnosticeren.",
     "showPanelBorders": "Toon paneelranden",
+    "showPanelBordersDesc": "Tekent een rode stippellijn rond elk paneel zodat u de grenzen en tussenruimte visueel kunt inspecteren.",
     "showGridOverlay": "Toon rasteroverlay",
+    "showGridOverlayDesc": "Overlayt een referentieraster op de pagina om te helpen bij uitlijning en het controleren van de consistentie van elementpositionering.",
     "enablePerformanceMonitor": "Prestatiemeter inschakelen",
+    "enablePerformanceMonitorDesc": "Toont een realtime FPS-teller en weergavetijd in de rechterbenedenhoek om de vloeiendheid van de pagina te evalueren.",
     "sectionGeneral": "Algemeen",
     "theme": "Thema",
     "autoSaveEnabled": "Automatisch opslaan inschakelen",
@@ -104,7 +109,8 @@
     "hide": "Verberg",
     "loading": "Instellingen laden...",
     "loadError": "Instellingen laden mislukt.",
-    "saveError": "Instellingen opslaan mislukt."
+    "saveError": "Instellingen opslaan mislukt.",
+    "loginRequired": "Log eerst in alstublieft."
   },
   "project": {
     "loading": "Project laden...",

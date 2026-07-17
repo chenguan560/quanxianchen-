@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import type { IndustrialProject } from '../../types';
 
 interface WiringTabProps {
@@ -6,8 +6,144 @@ interface WiringTabProps {
   onEnrichWiring?: () => void;
 }
 
+const COLORS: Record<string, string> = {
+  power: '#F59E0B',
+  gnd: '#6B7280',
+  signal: '#60A5FA',
+  wire: '#84CC16',
+  data: '#A78BFA',
+  control: '#F472B6',
+};
+
+/** 力导向布局 */
+function forceLayout(
+  components: IndustrialProject['wiring']['components'],
+  connections: IndustrialProject['wiring']['connections'],
+  svgW: number,
+  svgH: number,
+  pad: number,
+) {
+  const pos = new Map<string, { x: number; y: number }>();
+  if (components.length === 0) return pos;
+
+  const cols = Math.ceil(Math.sqrt(components.length));
+  const cellW = (svgW - pad * 2) / cols;
+  const cellH = (svgH - pad * 2) / Math.ceil(components.length / cols);
+  components.forEach((c, i) => {
+    pos.set(c.id, {
+      x: pad + (i % cols) * cellW + cellW / 2 + (Math.random() - 0.5) * 8,
+      y: pad + Math.floor(i / cols) * cellH + cellH / 2 + (Math.random() - 0.5) * 8,
+    });
+  });
+
+  if (components.length <= 1) return pos;
+
+  const adj = new Map<string, Set<string>>();
+  components.forEach(c => adj.set(c.id, new Set()));
+  for (const conn of connections) {
+    if (adj.has(conn.from) && adj.has(conn.to) && conn.from !== conn.to) {
+      adj.get(conn.from)!.add(conn.to);
+      adj.get(conn.to)!.add(conn.from);
+    }
+  }
+
+  const vel = new Map<string, { vx: number; vy: number }>();
+  components.forEach(c => vel.set(c.id, { vx: 0, vy: 0 }));
+  const rep = 9000;
+  const att = 0.015;
+  const damp = 0.85;
+  const iter = 80;
+
+  for (let k = 0; k < iter; k++) {
+    const forces = new Map<string, { fx: number; fy: number }>();
+    components.forEach(c => forces.set(c.id, { fx: 0, fy: 0 }));
+
+    for (let i = 0; i < components.length; i++) {
+      for (let j = i + 1; j < components.length; j++) {
+        const a = components[i].id;
+        const b = components[j].id;
+        const pa = pos.get(a)!;
+        const pb = pos.get(b)!;
+        let dx = pb.x - pa.x;
+        let dy = pb.y - pa.y;
+        let dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 1) dist = 1;
+        const f = rep / (dist * dist);
+        const fx = (dx / dist) * f;
+        const fy = (dy / dist) * f;
+        forces.get(a)!.fx -= fx;
+        forces.get(a)!.fy -= fy;
+        forces.get(b)!.fx += fx;
+        forces.get(b)!.fy += fy;
+      }
+    }
+
+    for (const [a, nbrs] of adj) {
+      for (const b of nbrs) {
+        const pa = pos.get(a)!;
+        const pb = pos.get(b)!;
+        const dx = pb.x - pa.x;
+        const dy = pb.y - pa.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        const f = dist * att;
+        const fx = (dx / (dist || 1)) * f;
+        const fy = (dy / (dist || 1)) * f;
+        forces.get(a)!.fx += fx;
+        forces.get(a)!.fy += fy;
+        forces.get(b)!.fx -= fx;
+        forces.get(b)!.fy -= fy;
+      }
+    }
+
+    const cx = svgW / 2;
+    const cy = svgH / 2;
+    for (const c of components) {
+      const p = pos.get(c.id)!;
+      const f = forces.get(c.id)!;
+      f.fx += (cx - p.x) * 0.002;
+      f.fy += (cy - p.y) * 0.002;
+    }
+
+    for (const c of components) {
+      const id = c.id;
+      const v = vel.get(id)!;
+      const f = forces.get(id)!;
+      v.vx = (v.vx + f.fx) * damp;
+      v.vy = (v.vy + f.fy) * damp;
+      const p = pos.get(id)!;
+      p.x += v.vx;
+      p.y += v.vy;
+      p.x = Math.max(pad + 46, Math.min(svgW - pad - 46, p.x));
+      p.y = Math.max(pad + 22, Math.min(svgH - pad - 22, p.y));
+    }
+  }
+  return pos;
+}
+
+function getLineColor(conn: { from: string; to: string; color: string; type?: string }): string {
+  if (conn.color) return conn.color;
+  return (conn.type && COLORS[conn.type]) || '#60A5FA';
+}
+
+function getComponentColor(type: string): string {
+  if (type.includes('sensor')) return '#60A5FA';
+  if (type.includes('actuator')) return '#F59E0B';
+  if (type.includes('power')) return '#EF4444';
+  if (type.includes('display')) return '#34D399';
+  if (type.includes('module')) return '#A78BFA';
+  return '#6B7280';
+}
+
 export default function WiringTab({ project, onEnrichWiring }: WiringTabProps) {
   const [activeFilter, setActiveFilter] = useState<string | null>(null);
+  const [hoveredConn, setHoveredConn] = useState<number | null>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [dragging, setDragging] = useState(false);
+  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+  const [panStart, setPanStart] = useState({ x: 0, y: 0 });
+
   const { components, connections } = project.wiring;
 
   const filteredComponents = useMemo(() => {
@@ -22,15 +158,61 @@ export default function WiringTab({ project, onEnrichWiring }: WiringTabProps) {
     display: components.filter((c) => c.type.includes('display')).length,
   }), [components]);
 
+  // 力导向布局
+  const svgW = 800;
+  const svgH = 520;
+  const pad = 60;
+  const positions = useMemo(() => {
+    return forceLayout(components, connections, svgW, svgH, pad);
+  }, [components, connections, svgW, svgH, pad]);
+
   const viewBox = useMemo(() => {
-    if (components.length === 0) return '0 0 500 500';
-    const padding = 40;
-    const minX = Math.min(...components.map((c) => c.x)) - padding;
-    const minY = Math.min(...components.map((c) => c.y)) - padding;
-    const maxX = Math.max(...components.map((c) => c.x + 92)) + padding;
-    const maxY = Math.max(...components.map((c) => c.y + 48)) + padding;
-    return `${minX} ${minY} ${maxX - minX} ${maxY - minY}`;
-  }, [components]);
+    return `0 0 ${svgW} ${svgH}`;
+  }, []);
+
+  // 计算动态 viewBox 包裹所有节点
+  const dynamicViewBox = useMemo(() => {
+    if (positions.size === 0) return viewBox;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const [, p] of positions) {
+      minX = Math.min(minX, p.x - 56);
+      minY = Math.min(minY, p.y - 32);
+      maxX = Math.max(maxX, p.x + 56);
+      maxY = Math.max(maxY, p.y + 32);
+    }
+    const extra = 40;
+    return `${minX - extra} ${minY - extra} ${maxX - minX + extra * 2} ${maxY - minY + extra * 2}`;
+  }, [positions, viewBox]);
+
+  // 交互控制
+  const handleWheel = useCallback((e: React.WheelEvent) => {
+    e.preventDefault();
+    setZoom(z => Math.max(0.2, Math.min(3, z * (e.deltaY > 0 ? 0.9 : 1.1))));
+  }, []);
+
+  const handleMouseDown = useCallback((e: React.MouseEvent) => {
+    if (e.button === 0) {
+      setDragging(true);
+      setDragStart({ x: e.clientX, y: e.clientY });
+      setPanStart({ x: pan.x, y: pan.y });
+    }
+  }, [pan]);
+
+  const handleMouseMove = useCallback((e: React.MouseEvent) => {
+    if (dragging) {
+      setPan({ x: panStart.x + e.clientX - dragStart.x, y: panStart.y + e.clientY - dragStart.y });
+    }
+  }, [dragging, dragStart, panStart]);
+
+  const handleMouseUp = useCallback(() => setDragging(false), []);
+
+  useEffect(() => {
+    const up = () => setDragging(false);
+    window.addEventListener('mouseup', up);
+    return () => window.removeEventListener('mouseup', up);
+  }, []);
+
+  const resetView = useCallback(() => { setZoom(1); setPan({ x: 0, y: 0 }); }, []);
 
   return (
     <div className="wiring-layout">
@@ -40,43 +222,85 @@ export default function WiringTab({ project, onEnrichWiring }: WiringTabProps) {
         </div>
         <div className="wiring-filter-list">
           <button
-              className={`wiring-filter-chip sensor${activeFilter === 'sensor' ? ' active' : ''}`}
-              onClick={() => setActiveFilter(f => f === 'sensor' ? null : 'sensor')}
-            >
-              传感器 ({typeCounts.sensor})
-            </button>
-            <button
-              className={`wiring-filter-chip actuator${activeFilter === 'actuator' ? ' active' : ''}`}
-              onClick={() => setActiveFilter(f => f === 'actuator' ? null : 'actuator')}
-            >
-              执行器 ({typeCounts.actuator})
-            </button>
-            <button
-              className={`wiring-filter-chip module${activeFilter === 'module' ? ' active' : ''}`}
-              onClick={() => setActiveFilter(f => f === 'module' ? null : 'module')}
-            >
-              模块 ({typeCounts.module})
-            </button>
-            <button
-              className={`wiring-filter-chip display${activeFilter === 'display' ? ' active' : ''}`}
-              onClick={() => setActiveFilter(f => f === 'display' ? null : 'display')}
-            >
-              展示 ({typeCounts.display})
-            </button>
+            className={`wiring-filter-chip sensor${activeFilter === 'sensor' ? ' active' : ''}`}
+            onClick={() => setActiveFilter(f => f === 'sensor' ? null : 'sensor')}
+          >
+            传感器 ({typeCounts.sensor})
+          </button>
+          <button
+            className={`wiring-filter-chip actuator${activeFilter === 'actuator' ? ' active' : ''}`}
+            onClick={() => setActiveFilter(f => f === 'actuator' ? null : 'actuator')}
+          >
+            执行器 ({typeCounts.actuator})
+          </button>
+          <button
+            className={`wiring-filter-chip module${activeFilter === 'module' ? ' active' : ''}`}
+            onClick={() => setActiveFilter(f => f === 'module' ? null : 'module')}
+          >
+            模块 ({typeCounts.module})
+          </button>
+          <button
+            className={`wiring-filter-chip display${activeFilter === 'display' ? ' active' : ''}`}
+            onClick={() => setActiveFilter(f => f === 'display' ? null : 'display')}
+          >
+            展示 ({typeCounts.display})
+          </button>
         </div>
         <div className="wiring-legend-stack">
           <div><span className="legend-dot sensor" /> 传感器</div>
           <div><span className="legend-dot power" /> 动力</div>
+          <div><span className="legend-dot signal" /> 信号</div>
+          <div><span className="legend-dot data" /> 数据</div>
         </div>
       </div>
 
       <div className="ind-card wiring-main-card">
         <div className="ind-card-header">
           <span className="ind-card-title">布线拓扑图</span>
-          <button className="btn-ind btn-ind-cyan" onClick={onEnrichWiring}>丰富布线</button>
+          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            <button className="btn-ind btn-ind-sm" onClick={() => setZoom(z => Math.min(3, z * 1.3))}>+</button>
+            <button className="btn-ind btn-ind-sm" onClick={() => setZoom(z => Math.max(0.2, z / 1.3))}>−</button>
+            <button className="btn-ind btn-ind-sm" onClick={resetView}>↺</button>
+            <span style={{ fontSize: '0.7rem', color: 'var(--ind-text-secondary)', margin: '0 4px' }}>{Math.round(zoom * 100)}%</span>
+            <button className="btn-ind btn-ind-cyan" onClick={onEnrichWiring}>丰富布线</button>
+          </div>
         </div>
-        <div className="wiring-canvas">
-          <svg viewBox={viewBox}>
+        {components.length === 0 ? (
+          <div className="wiring-canvas wiring-empty">
+            <div className="wiring-empty-content">
+              <div className="wiring-empty-icon">⚡</div>
+              <p className="wiring-empty-text">尚未添加任何电气元件</p>
+              <p className="wiring-empty-hint">点击"丰富布线"自动生成布线方案，或切换到设备清单添加元件</p>
+            </div>
+          </div>
+        ) : (
+        <div
+          className="wiring-canvas"
+          style={{ cursor: dragging ? 'grabbing' : 'grab' }}
+        >
+          <svg
+            ref={svgRef}
+            viewBox={dynamicViewBox}
+            preserveAspectRatio="xMidYMid meet"
+            style={{
+              width: '100%',
+              height: '100%',
+              minHeight: 400,
+              transform: `scale(${zoom}) translate(${pan.x / zoom}px, ${pan.y / zoom}px)`,
+              transformOrigin: 'center center',
+            }}
+            onWheel={handleWheel}
+            onMouseDown={handleMouseDown}
+            onMouseMove={handleMouseMove}
+            onMouseUp={handleMouseUp}
+          >
+            {/* 网格 */}
+            <pattern id="ind-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+              <path d="M 20 0 L 0 0 0 20" fill="none" stroke="var(--ind-border)" strokeWidth="0.5" opacity="0.25" />
+            </pattern>
+            <rect width={svgW} height={svgH} fill="url(#ind-grid)" />
+
+            {/* 连线 */}
             {connections
               .filter((conn) => {
                 if (!activeFilter) return true;
@@ -85,57 +309,105 @@ export default function WiringTab({ project, onEnrichWiring }: WiringTabProps) {
                 return fromComp?.type.includes(activeFilter) || toComp?.type.includes(activeFilter);
               })
               .map((conn, i) => {
-              const fromComp = components.find((c) => c.id === conn.from);
-              const toComp = components.find((c) => c.id === conn.to);
-              if (!fromComp || !toComp) return null;
-              const isPower = i % 3 === 0;
+                const fromComp = components.find((c) => c.id === conn.from);
+                const toComp = components.find((c) => c.id === conn.to);
+                if (!fromComp || !toComp) return null;
+
+                const fromPos = positions.get(conn.from);
+                const toPos = positions.get(conn.to);
+                if (!fromPos || !toPos) return null;
+
+                const x1 = fromPos.x;
+                const y1 = fromPos.y;
+                const x2 = toPos.x;
+                const y2 = toPos.y;
+
+                const color = getLineColor(conn as { from: string; to: string; color: string; type?: string });
+                const dash = (conn as any).type === 'power' || (conn as any).type === 'gnd' ? '6,4' : (conn as any).type === 'signal' ? '4,4' : '';
+
+                return (
+                  <g key={`${conn.from}-${conn.to}-${i}`}>
+                    {/* 高亮光晕 */}
+                    {hoveredConn === i && (
+                      <line
+                        x1={x1} y1={y1} x2={x2} y2={y2}
+                        stroke={color}
+                        strokeWidth={6}
+                        opacity={0.15}
+                      />
+                    )}
+                    <line
+                      x1={x1} y1={y1} x2={x2} y2={y2}
+                      stroke={color}
+                      strokeWidth={hoveredConn === i ? 2.8 : 2}
+                      strokeDasharray={dash}
+                      opacity={hoveredConn !== null && hoveredConn !== i ? 0.2 : 0.85}
+                      style={{ transition: 'stroke-width 0.15s, opacity 0.15s', cursor: 'pointer' }}
+                      onMouseEnter={() => setHoveredConn(i)}
+                      onMouseLeave={() => setHoveredConn(null)}
+                    >
+                      <title>{`${fromComp.name} → ${toComp.name} (${(conn as any).type || 'wire'})`}</title>
+                    </line>
+                    <circle cx={x1} cy={y1} r={3} fill={color} opacity={0.6} />
+                    <circle cx={x2} cy={y2} r={3} fill={color} opacity={0.6} />
+                  </g>
+                );
+              })}
+
+            {/* 组件 */}
+            {filteredComponents.map((comp) => {
+              const pos = positions.get(comp.id);
+              if (!pos) return null;
+              const x = pos.x - 46;
+              const y = pos.y - 22;
+              const compColor = getComponentColor(comp.type);
+
               return (
-                <line
-                  key={`${conn.from}-${conn.to}-${i}`}
-                  x1={fromComp.x + 46}
-                  y1={fromComp.y + 22}
-                  x2={toComp.x}
-                  y2={toComp.y + 22}
-                  stroke={isPower ? '#F59E0B' : '#84CC16'}
-                  strokeWidth="2.4"
-                  strokeDasharray={isPower ? '6,5' : '0'}
-                  opacity={0.9}
-                />
+                <g key={comp.id} className="wiring-component-group">
+                  <rect
+                    x={x}
+                    y={y}
+                    width={92}
+                    height={44}
+                    rx={10}
+                    fill="var(--ind-surface)"
+                    stroke={compColor}
+                    strokeWidth="1.5"
+                    style={{ transition: 'stroke-width 0.15s' }}
+                    onMouseEnter={(e) => { e.currentTarget.style.strokeWidth = '2.5'; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.strokeWidth = '1.5'; }}
+                  />
+                  {/* 类型指示圆点 */}
+                  <circle cx={x + 14} cy={y + 14} r={5} fill={compColor} />
+                  {/* 组件名称 */}
+                  <text
+                    x={pos.x}
+                    y={pos.y + 4}
+                    textAnchor="middle"
+                    fontSize={11}
+                    fill="var(--ind-text-primary)"
+                    fontWeight={500}
+                    style={{ pointerEvents: 'none' }}
+                  >
+                    {comp.name.length > 12 ? comp.name.slice(0, 10) + '…' : comp.name}
+                  </text>
+                  {/* 类型标签 */}
+                  <text
+                    x={pos.x}
+                    y={pos.y + 18}
+                    textAnchor="middle"
+                    fontSize={7}
+                    fill="var(--ind-text-muted)"
+                    style={{ pointerEvents: 'none' }}
+                  >
+                    {comp.type}
+                  </text>
+                </g>
               );
             })}
-
-            {filteredComponents.map((comp) => (
-              <g key={comp.id}>
-                <rect
-                  x={comp.x}
-                  y={comp.y}
-                  width={92}
-                  height={44}
-                  rx={10}
-                  fill="var(--ind-surface)"
-                  stroke="var(--ind-border)"
-                  strokeWidth="1.5"
-                />
-                <circle
-                  cx={comp.x + 14}
-                  cy={comp.y + 14}
-                  r={5}
-                  fill={comp.type.includes('power') ? '#F59E0B' : '#60A5FA'}
-                />
-                <text
-                  x={comp.x + 46}
-                  y={comp.y + 25}
-                  textAnchor="middle"
-                  fontSize={11}
-                  fill="var(--ind-text-primary)"
-                  fontWeight={500}
-                >
-                  {comp.name}
-                </text>
-              </g>
-            ))}
           </svg>
         </div>
+        )}
       </div>
     </div>
   );

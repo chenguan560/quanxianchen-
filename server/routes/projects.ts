@@ -92,7 +92,7 @@ router.get('/:id', (req: Request, res: Response) => {
 // =====================
 
 // PATCH /api/projects/:id/title
-router.patch('/:id/title', projectWriteLimiter, validate(updateTitleSchema), (req: Request, res: Response) => {
+router.patch('/:id/title', projectWriteLimiter, validate(updateTitleSchema), async (req: Request, res: Response) => {
   try {
     const project = readProject(req.params.id);
     if (!project) {
@@ -103,7 +103,7 @@ router.patch('/:id/title', projectWriteLimiter, validate(updateTitleSchema), (re
     const { title } = req.body;
 
     project.title = title.trim();
-    saveProject(project);
+    await saveProject(project);
 
     auditLog({
       timestamp: new Date().toISOString(),

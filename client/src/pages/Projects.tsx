@@ -9,8 +9,6 @@ const PROJECT_TYPE_ICONS: Record<string, string> = {
   '标准版': '🔧',
   '专业版': '🚀',
 };
-const PROJECT_TYPE_OPTIONS = ['轻量版', '标准版', '专业版'];
-
 function getTypeIcon(label?: string | null): string {
   if (!label) return '📄';
   return PROJECT_TYPE_ICONS[label] || '📄';

@@ -14,7 +14,8 @@ import settingsRoutes from './routes/settings.js';
 import exportRoutes from './routes/export.js';
 import circuitsimRoutes from './routes/circuitsim.js';
 import authRoutes from './routes/auth.js';
-import { globalLimiter } from './middleware/rateLimiter.js';
+import scrapeRoutes from './routes/scrape.js';
+import { globalLimiter, authLimiter } from './middleware/rateLimiter.js';
 import { auditLog } from './utils/audit-logger.js';
 import { requireAuth } from './middleware/auth.js';
 
@@ -69,9 +70,13 @@ app.get('/api/health', (_req, res) => {
 app.use('/api/generate', requireAuth, generateRoutes);
 app.use('/api/settings', requireAuth, settingsRoutes);
 app.use('/api/circuitsim', requireAuth, circuitsimRoutes);
+app.use('/api/scrape', requireAuth, scrapeRoutes);
 
-// 不需要认证的路由
-app.use('/api/auth', authRoutes);
+// =====================
+//  API 路由（无需认证）
+// =====================
+
+app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api/projects', projectsRoutes);
 app.use('/api/projects', versionsRoutes);
 app.use('/api/projects', chatRoutes);

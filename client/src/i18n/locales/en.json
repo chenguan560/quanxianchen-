@@ -98,6 +98,7 @@
     "openaiApiKey": "API Key",
     "openaiBaseUrl": "Base URL",
     "openaiModel": "Model",
+    "openaiModelPro": "Pro Model",
     "openaiMaxTokens": "Max Tokens",
     "openaiTemperature": "Temperature",
     "sectionDebug": "Debug Options",
@@ -119,7 +120,8 @@
     "hide": "Hide",
     "loading": "Loading settings...",
     "loadError": "Failed to load settings.",
-    "saveError": "Failed to save settings."
+    "saveError": "Failed to save settings.",
+    "loginRequired": "Please log in first."
   },
   "project": {
     "loading": "Loading project...",

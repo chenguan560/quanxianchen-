@@ -65,6 +65,8 @@ export default function VersionSwitcher({
   const [forking, setForking] = useState<string | null>(null);
   const [forkLabel, setForkLabel] = useState('');
   const [forkPrompt, setForkPrompt] = useState('');
+  const [selectedModules, setSelectedModules] = useState<string[]>([]);
+  const ALL_MODULES = Object.keys(MODULE_COLORS);
 
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -125,11 +127,13 @@ export default function VersionSwitcher({
       const { project } = await createVersion(
         projectId,
         newPrompt.trim(),
-        newLabel.trim() || undefined
+        newLabel.trim() || undefined,
+        selectedModules.length > 0 ? selectedModules : undefined,
       );
       onVersionCreated(project);
       setNewPrompt('');
       setNewLabel('');
+      setSelectedModules([]);
       setSuccess(t('project.versionCreated'));
       setOpen(false);
     } catch (err: any) {
@@ -245,24 +249,43 @@ export default function VersionSwitcher({
   const ModuleChips = ({ modules }: { modules?: string[] }) => {
     if (!modules || modules.length === 0) return null;
     return (
-      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 4 }}>
-        {modules.map((m) => (
-          <span
-            key={m}
-            style={{
-              display: 'inline-block',
-              padding: '1px 6px',
-              fontSize: '0.65rem',
-              borderRadius: 4,
-              background: (MODULE_COLORS[m] ?? '#888') + '22',
-              color: MODULE_COLORS[m] ?? '#888',
-              border: `1px solid ${(MODULE_COLORS[m] ?? '#888') + '44'}`,
-              lineHeight: '1.4',
-            }}
-          >
-            {m}
-          </span>
-        ))}
+      <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginTop: 5 }}>
+        {modules.map((m) => {
+          const color = MODULE_COLORS[m] ?? '#888';
+          return (
+            <span
+              key={m}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 3,
+                padding: '2px 8px',
+                fontSize: '0.68rem',
+                fontWeight: 500,
+                borderRadius: 10,
+                background: color + '18',
+                color: color,
+                border: '1px solid ' + color + '35',
+                lineHeight: '1.5',
+                boxShadow: '0 1px 2px rgba(0,0,0,0.08)',
+                transition: 'all 0.15s',
+                cursor: 'default',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = color + '30';
+                e.currentTarget.style.transform = 'translateY(-1px)';
+                e.currentTarget.style.boxShadow = '0 2px 4px rgba(0,0,0,0.12)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = color + '18';
+                e.currentTarget.style.transform = 'translateY(0)';
+                e.currentTarget.style.boxShadow = '0 1px 2px rgba(0,0,0,0.08)';
+              }}
+            >
+              {m}
+            </span>
+          );
+        })}
       </div>
     );
   };
@@ -731,7 +754,50 @@ export default function VersionSwitcher({
               value={newPrompt}
               onChange={(e) => setNewPrompt(e.target.value)}
             />
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                      {/* Module selector chips */}
+          <div style={{ marginBottom: 8 }}>
+            <div style={{ fontSize: '0.7rem', color: 'var(--color-text-secondary)', marginBottom: 6 }}>
+              Target modules (optional):
+            </div>
+            <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+              {ALL_MODULES.map(m => {
+                const selected = selectedModules.includes(m);
+                const color = MODULE_COLORS[m] ?? '#888';
+                return (
+                  <span
+                    key={m}
+                    onClick={() => {
+                      setSelectedModules(prev =>
+                        prev.includes(m)
+                          ? prev.filter(x => x !== m)
+                          : [...prev, m]
+                      );
+                    }}
+                    style={{
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 3,
+                      padding: '3px 8px',
+                      fontSize: '0.7rem',
+                      borderRadius: 12,
+                      background: selected ? color : (color + '15'),
+                      color: selected ? '#fff' : color,
+                      border: `1px solid ${selected ? color : (color + '40')}`,
+                      lineHeight: '1.3',
+                      fontWeight: selected ? 600 : 400,
+                      transition: 'all 0.15s',
+                      userSelect: 'none',
+                    }}
+                  >
+                    {m}
+                    {selected && <span style={{ fontSize: '0.6rem' }}>✕</span>}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               <input
                 type="text"
                 className="prompt-textarea"

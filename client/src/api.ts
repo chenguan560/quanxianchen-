@@ -98,12 +98,13 @@ export async function getVersions(projectId: string): Promise<VersionListRespons
 export async function createVersion(
   projectId: string,
   prompt: string,
-  label?: string
+  label?: string,
+  affectedModules?: string[]
 ): Promise<{ version: HardwareProject['versions'][number]; project: HardwareProject }> {
   const res = await fetch(`${API_BASE}/projects/${projectId}/versions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ prompt, label }),
+    body: JSON.stringify({ prompt, label, affectedModules }),
   });
 
   const data = await res.json();
@@ -145,12 +146,8 @@ export async function exportProject(id: string, format: 'json' | 'html' | 'markd
     throw new Error(`Export failed: ${res.statusText}`);
   }
 
-  // 保险：确认响应确实是 blob 类型
-  if (contentType.includes('application/json')) {
-    const data = await res.json();
-    if (!data.success) throw new Error(data.error || 'Export returned an error');
-  }
-
+  // 对于 export，响应本身就是文件内容（不是标准 API 包装）
+  // 直接作为 blob 处理
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -165,8 +162,10 @@ export async function exportProject(id: string, format: 'json' | 'html' | 'markd
 
 // ===== 设置 API =====
 
-export async function getSettings(): Promise<AppSettings> {
-  const res = await fetch(`${API_BASE}/settings`);
+export async function getSettings(token: string): Promise<AppSettings> {
+  const res = await fetch(`${API_BASE}/settings`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
   const data: SettingsResponse = await res.json();
 
   if (!data.success || !data.settings) {
@@ -177,11 +176,15 @@ export async function getSettings(): Promise<AppSettings> {
 }
 
 export async function updateSettings(
+  token: string,
   updates: Partial<AppSettings>
 ): Promise<AppSettings> {
   const res = await fetch(`${API_BASE}/settings`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
     body: JSON.stringify(updates),
   });
 
@@ -412,4 +415,27 @@ export async function chatWithCircuitSim(
   const data = await res.json();
   if (!data.success) throw new Error(data.error || 'Chat failed');
   return { reply: data.reply };
+}
+
+// ===== Amazon 紧固件爬取 API =====
+
+export async function searchAmazonThreads(
+  query: string,
+  limit: number = 20,
+  token?: string
+): Promise<import('./types').AmazonSearchResponse> {
+  const params = new URLSearchParams({ q: query, limit: String(limit) });
+  const headers: Record<string, string> = {};
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  const res = await fetch(`${API_BASE}/scrape/amazon-threads?${params}`, { headers });
+  const data = await res.json();
+  if (!data.success) throw new Error(data.error || 'Search failed');
+  return data;
+}
+
+export async function getAmazonCategories(): Promise<string[]> {
+  const res = await fetch(`${API_BASE}/scrape/amazon-threads/categories`);
+  const data = await res.json();
+  if (!data.success) throw new Error(data.error || 'Failed to fetch categories');
+  return data.categories;
 }

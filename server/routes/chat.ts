@@ -60,8 +60,6 @@ router.post('/:id/chat', projectWriteLimiter, validate(chatSchema), (req: Reques
         reply = '没有找到之前的聊天记录，请先发送一条具体的消息。';
       }
     } else {
-      const pastTopics = (messages || []).map((m: any) => m.text).join(' ') || '';
-
       if (lower.includes('厚度') || lower.includes('尺寸')) {
         reply = '当前外壳厚度约为 2mm。如需调整，我可以将厚度改为 18mm 并更新 BOM 中的外壳零件。';
         suggestions.push({

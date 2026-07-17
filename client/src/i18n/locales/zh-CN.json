@@ -98,6 +98,7 @@
     "openaiApiKey": "API 密钥",
     "openaiBaseUrl": "基础 URL",
     "openaiModel": "模型",
+    "openaiModelPro": "Pro 模型",
     "openaiMaxTokens": "最大 Token 数",
     "openaiTemperature": "温度值",
     "sectionDebug": "调试选项",
@@ -119,7 +120,8 @@
     "hide": "隐藏",
     "loading": "正在加载设置...",
     "loadError": "加载设置失败。",
-    "saveError": "保存设置失败。"
+    "saveError": "保存设置失败。",
+    "loginRequired": "请先登录。"
   },
   "project": {
     "loading": "正在加载项目...",

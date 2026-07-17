@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { HardwareProject } from '../../types';
 import { exportProject } from '../../api';
@@ -51,7 +51,7 @@ export default function VersionTab({ project, onProjectUpdate }: VersionTabProps
       </CollapsibleSection>
 
       {/* Export Options */}
-      <CollapsibleSection title={t('versionTab.export')} defaultOpen>
+      <CollapsibleSection title={t('versionTab.export')} defaultOpen={false}>
         <div className="export-options">
           <p className="export-description">{t('versionTab.exportDescription')}</p>
           <div className="export-buttons">

@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getSettings, updateSettings } from '../api';
+import { useAuth } from '../contexts/AuthContext';
 import type { AppSettings } from '../types';
 import './Settings.css';
 
 export default function Settings() {
   const { t } = useTranslation();
+  const { token } = useAuth();
 
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [loading, setLoading] = useState(true);
@@ -20,7 +22,13 @@ export default function Settings() {
     setLoading(true);
     setError('');
 
-    getSettings()
+    if (!token) {
+      setError(t('settings.loginRequired'));
+      setLoading(false);
+      return;
+    }
+
+    getSettings(token)
       .then((data) => {
         if (!cancelled) setSettings(data);
       })
@@ -34,7 +42,7 @@ export default function Settings() {
     return () => {
       cancelled = true;
     };
-  }, [t]);
+  }, [t, token]);
 
   // —— 通用输入变化 ——
   const handleChange = (
@@ -64,7 +72,8 @@ export default function Settings() {
     setSuccess('');
 
     try {
-      const updated = await updateSettings(settings);
+      if (!token) throw new Error(t('settings.loginRequired'));
+      const updated = await updateSettings(token, settings);
       setSettings(updated);
       setSuccess(t('settings.saved'));
     } catch (err) {
@@ -135,6 +144,21 @@ export default function Settings() {
               <select
                 name="openaiModel"
                 value={settings.openaiModel}
+                onChange={handleChange}
+                className="settings-input"
+              >
+                <option value="deepseek-chat">DeepSeek V4 Flash</option>
+                <option value="deepseek-reasoner">DeepSeek R1</option>
+                <option value="gpt-4o">GPT-4o</option>
+                <option value="gpt-4o-mini">GPT-4o Mini</option>
+              </select>
+            </label>
+
+            <label className="settings-label">
+              <span>{t('settings.openaiModelPro')}</span>
+              <select
+                name="openaiModelPro"
+                value={settings.openaiModelPro}
                 onChange={handleChange}
                 className="settings-input"
               >

@@ -92,6 +92,40 @@ router.post('/', generateLimiter, validate(circuitsimSchema), async (req: Reques
 });
 
 // ============================================================
+// GET / — 列表所有电路仿真项目
+// ============================================================
+router.get('/', (_req: Request, res: Response) => {
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      res.json({ success: true, projects: [] });
+      return;
+    }
+
+    const files = fs.readdirSync(DATA_DIR).filter(f => f.startsWith('circuitsim-') && f.endsWith('.json'));
+    const projects = files.map(file => {
+      const id = file.replace('circuitsim-', '').replace('.json', '');
+      const project = loadProject(id);
+      if (!project) return null;
+      return {
+        id: project.id,
+        title: project.title,
+        description: project.description,
+        prompt: project.prompt,
+        createdAt: project.createdAt,
+        info: project.info,
+      };
+    }).filter(Boolean);
+
+    projects.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+    res.json({ success: true, projects });
+  } catch (error: any) {
+    console.error('[circuitsim] List error:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// ============================================================
 // GET /:id — 获取已有项目
 // ============================================================
 router.get('/:id', async (req: Request, res: Response) => {

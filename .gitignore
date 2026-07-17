@@ -4,3 +4,6 @@ server/data/
 .env
 *.log
 .DS_Store
+server/settings.json
+temp_quanxianchen/
+NUL

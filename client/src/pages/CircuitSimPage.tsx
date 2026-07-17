@@ -4,18 +4,16 @@
 // 布局: 左侧 ChatPanel | 右侧 Navbar + TabContent
 // ============================================================
 
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   getCircuitSimProject,
   runCircuitSimAnalysis,
   chatWithCircuitSim,
-  listCircuitSimProjects,
 } from '../api';
 import type {
   CircuitSimProject,
   CircuitSimTab,
-  SimAnalysis,
   ChatMessage,
 } from '../types';
 import { useTranslation } from 'react-i18next';

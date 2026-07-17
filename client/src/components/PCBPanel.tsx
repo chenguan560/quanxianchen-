@@ -99,9 +99,6 @@ export default function PCBPanel({ pcb, standalone = true }: PCBPanelProps) {
 
   const vbW = pcb.width + 40;
   const vbH = pcb.height + 40;
-  const vbX = -20;
-  const vbY = -20;
-
   const tracesByLayer = useMemo(() => {
     const top: PCBTrace[] = [];
     const bottom: PCBTrace[] = [];

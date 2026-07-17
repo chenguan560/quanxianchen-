@@ -15,6 +15,28 @@ const DATA_DIR = path.join(__dirname, '..', 'data');
 /** UUID v4 格式校验正则 */
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+// ===== 简易文件锁（防并发写竞态） =====
+const fileLocks = new Map<string, Promise<void>>();
+
+/**
+ * 对指定 id 执行加锁的写操作，同一时间仅一个写操作在进行。
+ * 写操作完成后自动解锁。
+ */
+async function withLock<T>(id: string, fn: () => T | Promise<T>): Promise<T> {
+  while (fileLocks.has(id)) {
+    await fileLocks.get(id);
+  }
+  let unlock: () => void;
+  const lock = new Promise<void>((resolve) => { unlock = resolve; });
+  fileLocks.set(id, lock);
+  try {
+    return await fn();
+  } finally {
+    fileLocks.delete(id);
+    unlock!();
+  }
+}
+
 // ===== 基础 CRUD =====
 
 /**
@@ -30,13 +52,15 @@ export function readProject(id: string): HardwareProject | null {
   return migrateProject(data);
 }
 
-/** 保存项目到磁盘（校验 UUID 防止路径穿越） */
-export function saveProject(project: HardwareProject): void {
+/** 保存项目到磁盘（校验 UUID 防止路径穿越，自动加文件锁防竞态） */
+export async function saveProject(project: HardwareProject): Promise<void> {
   if (!UUID_RE.test(project.id)) {
     throw new Error(`Invalid project ID format: ${project.id}`);
   }
-  const filePath = path.join(DATA_DIR, `${project.id}.json`);
-  fs.writeFileSync(filePath, JSON.stringify(project, null, 2), 'utf-8');
+  await withLock(project.id, () => {
+    const filePath = path.join(DATA_DIR, `${project.id}.json`);
+    fs.writeFileSync(filePath, JSON.stringify(project, null, 2), 'utf-8');
+  });
 }
 
 /** 同步顶层字段到当前版本 */
@@ -71,7 +95,7 @@ export function cloneCurrentVersionData(project: HardwareProject) {
 // ===== 版本创建 =====
 
 /** 用数据对象创建新版本并加入项目 */
-export function createNewVersion(
+export async function createNewVersion(
   project: HardwareProject,
   data: {
     info: any;
@@ -90,7 +114,7 @@ export function createNewVersion(
     affectedModules?: string[];
     versionLabel?: string;
   }
-): ProjectVersion {
+): Promise<ProjectVersion> {
   const currentVersion = project.versions[project.currentVersionIndex];
   const now = new Date().toISOString();
   const verNum = project.versions.length + 1;
@@ -116,7 +140,7 @@ export function createNewVersion(
   project.versions.push(newVersion);
   project.currentVersionIndex = project.versions.length - 1;
   syncTopLevelFields(project);
-  saveProject(project);
+  await saveProject(project);
 
   return newVersion;
 }

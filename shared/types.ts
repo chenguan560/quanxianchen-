@@ -224,6 +224,10 @@ export interface HardwareProject {
   part: Part;
   pcb?: PCBLayout;
   firmware?: Firmware;
+  manufacturingDeploy?: ManufacturingDeploy;
+  firmwareDeploy?: FirmwareDeploy;
+  publish?: PublishInfo;
+  devOps?: DevOpsDeploy;
 }
 
 // ===== API Request =====
@@ -363,6 +367,120 @@ export interface SettingsUpdatePayload {
   enablePerformanceMonitor?: boolean;
   theme?: 'dark' | 'light';
   autoSaveEnabled?: boolean;
+}
+
+// ===== Manufacturing Deploy（生产部署） =====
+/** Gerber 文件条目 */
+export interface GerberFile {
+  filename: string;
+  layer: string;        // e.g. "TopLayer", "BottomLayer", "SilkScreen"
+  content: string;      // Base64 or text content
+}
+
+/** 元件贴装文件（CPL / Pick-and-Place） */
+export interface CPLItem {
+  reference: string;    // e.g. "R1", "C3"
+  value: string;
+  package: string;
+  x: number;
+  y: number;
+  rotation: number;
+  side: 'top' | 'bottom';
+}
+
+/** 工厂对接信息 */
+export interface FactoryInfo {
+  name: string;
+  address?: string;
+  contact?: string;
+  preferred: boolean;
+}
+
+export interface ManufacturingDeploy {
+  gerberFiles: GerberFile[];
+  bomExportUrl?: string;
+  cplItems: CPLItem[];
+  panelization?: string;       // Panelization notes / V-cut info
+  factories: FactoryInfo[];
+  notes?: string;
+}
+
+// ===== Firmware Deploy（固件部署） =====
+export interface FirmwareDeploy {
+  hexUrl?: string;
+  binUrl?: string;
+  sourceUrl?: string;
+  targetMCU: string;
+  flashTool: string;
+  flashToolUrl?: string;
+  protocol: 'uart' | 'swd' | 'jtag' | 'spi' | 'ota' | 'other';
+  baudRate?: number;
+  otaConfig?: {
+    serverUrl?: string;
+    firmwareVersion: string;
+    autoUpdate: boolean;
+    updateMethod: 'http' | 'mqtt' | 'ble' | 'custom';
+  };
+  programmingAdapter?: string;
+  notes?: string;
+}
+
+// ===== Publish（项目发布） =====
+export interface PublishInfo {
+  publicUrl?: string;
+  isPublished: boolean;
+  publishedAt?: string;
+  visibility: 'private' | 'public' | 'link-only';
+  exportFormats: string[];    // e.g. ["pdf", "html", "markdown", "zip"]
+  license?: string;
+  archiveUrl?: string;
+  versionTag?: string;
+}
+
+// ===== DevOps Deploy（DevOps 部署配置） =====
+export interface DevOpsDeploy {
+  containerImage?: string;
+  containerTag?: string;
+  dockerfileUrl?: string;
+  ciConfigUrl?: string;
+  ciPlatform?: 'github-actions' | 'gitlab-ci' | 'jenkins' | 'other';
+  environmentVariables: { key: string; value: string; secret: boolean }[];
+  deployTargets: {
+    name: string;
+    type: 'kubernetes' | 'docker' | 'serverless' | 'vps' | 'edge';
+    url?: string;
+    region?: string;
+  }[];
+  healthCheckEndpoint?: string;
+  notes?: string;
+}
+
+// ===== Amazon 紧固件爬取 =====
+export interface AmazonThreadResult {
+  title: string;
+  price: number;
+  currency: string;
+  url: string;
+  imageUrl?: string;
+  rating?: number;
+  reviewCount?: number;
+  inStock: boolean;
+  category: string;
+  brand?: string;
+  asin?: string;
+}
+
+export interface AmazonSearchResponse {
+  success: boolean;
+  query: string;
+  results: AmazonThreadResult[];
+  source: 'live' | 'fallback';
+  error?: string;
+}
+
+export interface AmazonCategoriesResponse {
+  success: boolean;
+  categories: string[];
 }
 
 // ===== 聊天相关类型 =====

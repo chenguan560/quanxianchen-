@@ -20,7 +20,7 @@ import type {
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const SETTINGS_PATH = path.resolve(__dirname, '../settings.json');
+const SETTINGS_PATH = path.resolve(__dirname, '../data/settings.json');
 
 // ===== 配置读取（复用 ai.ts 一致的逻辑） =====
 

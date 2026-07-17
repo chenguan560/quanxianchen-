@@ -71,6 +71,40 @@ export function migrateProject(data: Record<string, any>): HardwareProject {
 
 /** 修复 versionIndex 越界问题 */
 function fixProjectState(data: Record<string, any>): HardwareProject {
+  // 空数组保护：versions 为空时重建一个初始版本
+  if (!data.versions || data.versions.length === 0) {
+    const fallback: ProjectVersion = {
+      versionId: uuidv4(),
+      versionLabel: 'v1.0',
+      createdAt: data.createdAt || new Date().toISOString(),
+      prompt: data.prompt || '',
+      parentVersionId: null,
+      info: data.info || { summary: '', features: [], components: [], complexity: 'beginner' },
+      bom: data.bom || { items: [], totalCost: 0 },
+      wiring: data.wiring || { components: [], connections: [] },
+      mech: data.mech || { components: [], enclosure: null },
+      instructions: data.instructions || { steps: [], tools: [], estimatedTime: '' },
+      part: data.part || { alternativeComponents: [] },
+      pcb: data.pcb,
+      firmware: data.firmware,
+    };
+    return {
+      id: data.id,
+      title: data.title,
+      prompt: data.prompt,
+      createdAt: data.createdAt,
+      currentVersionIndex: 0,
+      versions: [fallback],
+      info: fallback.info,
+      bom: fallback.bom,
+      wiring: fallback.wiring,
+      mech: fallback.mech,
+      instructions: fallback.instructions,
+      part: fallback.part,
+      pcb: fallback.pcb,
+      firmware: fallback.firmware,
+    };
+  }
   const idx = Math.min(data.currentVersionIndex ?? 0, data.versions.length - 1);
   const current = data.versions[idx];
   return {

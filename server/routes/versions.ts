@@ -62,7 +62,7 @@ router.get('/:id/versions', (req: Request, res: Response) => {
 // =====================
 
 // POST /api/projects/:id/versions
-router.post('/:id/versions', projectWriteLimiter, validate(createVersionSchema), (req: Request, res: Response) => {
+router.post('/:id/versions', projectWriteLimiter, validate(createVersionSchema), async (req: Request, res: Response) => {
   try {
     const project = readProject(req.params.id);
     if (!project) {
@@ -73,7 +73,7 @@ router.post('/:id/versions', projectWriteLimiter, validate(createVersionSchema),
     const currentData = cloneCurrentVersionData(project);
     const currentVersion = project.versions[project.currentVersionIndex];
 
-    const version = createNewVersion(project, currentData, {
+    const version = await createNewVersion(project, currentData, {
       prompt: req.body.prompt || `手动保存 — v${project.versions.length + 1}`,
       parentVersionId: req.body.parentVersionId || currentVersion.versionId,
       modificationDescription: req.body.description || '',
@@ -198,7 +198,7 @@ router.post('/:id/modify', generateLimiter, validate(modifySchema), async (req: 
     // 规范化 AI/规则引擎输出，防止畸形数据保存到项目
     const normalized = normalizeProjectData(modifiedData!);
 
-    const newVersion = createNewVersion(project, normalized, {
+    const newVersion = await createNewVersion(project, normalized, {
       prompt: message,
       parentVersionId: project.versions[project.currentVersionIndex].versionId,
       modificationDescription: changes.join('；'),
@@ -238,7 +238,7 @@ router.post('/:id/modify', generateLimiter, validate(modifySchema), async (req: 
 // =====================
 
 // POST /api/projects/:id/versions/:versionId/switch
-router.post('/:id/versions/:versionId/switch', (req: Request, res: Response) => {
+router.post('/:id/versions/:versionId/switch', async (req: Request, res: Response) => {
   try {
     const project = readProject(req.params.id);
     if (!project) {
@@ -254,7 +254,7 @@ router.post('/:id/versions/:versionId/switch', (req: Request, res: Response) => 
 
     project.currentVersionIndex = idx;
     syncTopLevelFields(project);
-    saveProject(project);
+    await saveProject(project);
 
     auditLog({
       timestamp: new Date().toISOString(),
@@ -325,7 +325,7 @@ router.get('/:id/versions/:versionId/diff', (req: Request, res: Response) => {
 // =====================
 
 // POST /api/projects/:id/snapshot
-router.post('/:id/snapshot', projectWriteLimiter, validate(snapshotSchema), (req: Request, res: Response) => {
+router.post('/:id/snapshot', projectWriteLimiter, validate(snapshotSchema), async (req: Request, res: Response) => {
   try {
     const project = readProject(req.params.id);
     if (!project) {
@@ -337,7 +337,7 @@ router.post('/:id/snapshot', projectWriteLimiter, validate(snapshotSchema), (req
     const currentData = cloneCurrentVersionData(project);
     const currentVersion = project.versions[project.currentVersionIndex];
 
-    const version = createNewVersion(project, currentData, {
+    const version = await createNewVersion(project, currentData, {
       prompt: `快照: ${label || `v${project.versions.length + 1}.0`}`,
       parentVersionId: currentVersion.versionId,
       modificationDescription: label ? `快照 — ${label}` : `版本快照 ${currentVersion.versionLabel}`,
@@ -364,7 +364,7 @@ router.post('/:id/snapshot', projectWriteLimiter, validate(snapshotSchema), (req
 // =====================
 
 // POST /api/projects/:id/rollback
-router.post('/:id/rollback', projectWriteLimiter, validate(rollbackSchema), (req: Request, res: Response) => {
+router.post('/:id/rollback', projectWriteLimiter, validate(rollbackSchema), async (req: Request, res: Response) => {
   try {
     const project = readProject(req.params.id);
     if (!project) {
@@ -395,7 +395,7 @@ router.post('/:id/rollback', projectWriteLimiter, validate(rollbackSchema), (req
       firmware: targetVersion.firmware ? JSON.parse(JSON.stringify(targetVersion.firmware)) : undefined,
     };
 
-    const newVersion = createNewVersion(project, rollbackData, {
+    const newVersion = await createNewVersion(project, rollbackData, {
       prompt: `回退到版本 ${targetVersion.versionLabel}`,
       parentVersionId: versionId,
       modificationDescription: `回退到版本 ${targetVersion.versionLabel} (${targetVersion.versionId})`,
@@ -428,7 +428,7 @@ router.post('/:id/rollback', projectWriteLimiter, validate(rollbackSchema), (req
 // =====================
 
 // POST /api/projects/:id/fork
-router.post('/:id/fork', projectWriteLimiter, validate(forkSchema), (req: Request, res: Response) => {
+router.post('/:id/fork', projectWriteLimiter, validate(forkSchema), async (req: Request, res: Response) => {
   try {
     const project = readProject(req.params.id);
     if (!project) {
@@ -459,7 +459,7 @@ router.post('/:id/fork', projectWriteLimiter, validate(forkSchema), (req: Reques
       firmware: sourceVersion.firmware ? JSON.parse(JSON.stringify(sourceVersion.firmware)) : undefined,
     };
 
-    const version = createNewVersion(project, forkData, {
+    const version = await createNewVersion(project, forkData, {
       prompt: prompt || `从版本 ${sourceVersion.versionLabel} 分叉`,
       parentVersionId: fromVersionId,
       modificationDescription: prompt ? summarizePrompt(prompt) : `从版本 ${sourceVersion.versionLabel} 分叉`,

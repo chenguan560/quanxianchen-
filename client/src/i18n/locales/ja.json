@@ -87,13 +87,18 @@
     "openaiApiKey": "APIキー",
     "openaiBaseUrl": "ベースURL",
     "openaiModel": "モデル",
+    "openaiModelPro": "プロモデル",
     "openaiMaxTokens": "最大トークン数",
     "openaiTemperature": "温度",
     "sectionDebug": "デバッグオプション",
     "debugMode": "デバッグモード",
+    "debugModeDesc": "有効にすると、詳細なデバッグログがブラウザコンソールに出力され、レイアウトやレンダリングの問題の診断に役立ちます。",
     "showPanelBorders": "パネル枠を表示",
+    "showPanelBordersDesc": "各パネルの周囲に赤い破線の枠を描画し、境界と間隔を視覚的に確認できるようにします。",
     "showGridOverlay": "グリッドオーバーレイを表示",
+    "showGridOverlayDesc": "ページ上に基準グリッドを重ねて表示し、要素の配置や位置の一貫性を確認するのに役立ちます。",
     "enablePerformanceMonitor": "パフォーマンスモニターを有効化",
+    "enablePerformanceMonitorDesc": "右下隅にリアルタイムのFPSカウンターとレンダリング時間を表示し、ページの滑らかさを評価します。",
     "sectionGeneral": "一般",
     "theme": "テーマ",
     "autoSaveEnabled": "自動保存を有効にする",
@@ -104,7 +109,8 @@
     "hide": "非表示",
     "loading": "設定を読み込み中...",
     "loadError": "設定の読み込みに失敗しました。",
-    "saveError": "設定の保存に失敗しました。"
+    "saveError": "設定の保存に失敗しました。",
+    "loginRequired": "先にログインしてください。"
   },
   "project": {
     "loading": "プロジェクトを読み込み中...",

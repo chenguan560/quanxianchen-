@@ -50,7 +50,7 @@ export default function OverviewTab({ project }: OverviewTabProps) {
       )}
 
       {/* Metadata Badges */}
-      <CollapsibleSection title={t('overviewTab.projectInfo')} defaultOpen>
+      <CollapsibleSection title={t('overviewTab.projectInfo')} defaultOpen={false}>
         <div className="meta-badges">
           {info?.complexity && (
             <span

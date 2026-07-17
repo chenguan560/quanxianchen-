@@ -1530,6 +1530,35 @@ html, body {
   line-height: 1;
 }
 
+/* ===== 9c. Generic Panel ===== */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  flex-shrink: 0;
+}
+
+.panel-body {
+  padding: var(--space-4);
+  flex: 1;
+  overflow-y: auto;
+}
+
 /* ===================================================================
    10. CircuitSim Module
    =================================================================== */

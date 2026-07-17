@@ -8,7 +8,7 @@ dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const SETTINGS_PATH = path.resolve(__dirname, '../settings.json');
+const SETTINGS_PATH = path.resolve(__dirname, '../data/settings.json');
 
 // ===== DeepSeek 默认配置 =====
 const DEFAULT_BASE_URL = 'https://api.deepseek.com/v1';
@@ -457,7 +457,6 @@ You are executing a predefined modification task. The user instruction below is 
 // ===== Demo 回退 =====
 
 function generateDemoProject(prompt: string) {
-  const id = Math.random().toString(36).substring(2, 10);
   return {
     info: {
       summary: `Hardware project based on: "${prompt.substring(0, 100)}"`,
