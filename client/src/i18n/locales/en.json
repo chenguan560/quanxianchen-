@@ -58,6 +58,14 @@
     "subtotal": "Subtotal",
     "total": "Total"
   },
+  "bomTab": {
+    "electrical": "Electrical",
+    "mechanical": "Mechanical",
+    "other": "Other",
+    "total": "Total",
+    "noData": "No BOM data available",
+    "exportCSV": "Export CSV"
+  },
   "instructions": {
     "estimatedTime": "Estimated Time",
     "toolsNeeded": "Tools Needed"
@@ -75,7 +83,16 @@
     "copied": "Copied"
   },
   "wiring": {
-    "noData": "No wiring data available."
+    "noData": "No wiring data available.",
+    "prompt": "Wiring Prompt",
+    "componentType": "Component Type",
+    "componentError": "Component Error",
+    "connectionLine": "Connection Line",
+    "addComponent": "Add Component",
+    "removeComponent": "Remove Component",
+    "dragComponent": "Drag Component",
+    "zoom": "Zoom",
+    "pan": "Pan"
   },
   "mech": {
     "noData": "No mechanical layout data available."
@@ -297,5 +314,24 @@
     "chatSend": "Send",
     "chatThinking": "Thinking...",
     "chatError": "Request failed, please retry."
+  },
+  "partsTab": {
+    "title": "Parts & Cost",
+    "searchPlaceholder": "Find a part",
+    "categoryAll": "All",
+    "categoryElectrical": "Electrical",
+    "categoryMechanical": "Mechanical",
+    "view3d": "3D View",
+    "view3dClose": "Close 3D",
+    "name": "Name",
+    "qty": "Qty",
+    "unit": "Unit Price",
+    "source": "Source",
+    "subtotal": "Subtotal",
+    "electrical": "Electrical ({{count}})",
+    "mechanical": "Mechanical ({{count}})",
+    "totalEstimate": "Total Estimated Cost",
+    "exportCSV": "Export CSV",
+    "noData": "No parts data available"
   }
 }

@@ -3,7 +3,6 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import type { AppSettings } from '../types.js';
-import { validate } from '../middleware/validate.js';
 import { settingsSchema } from '../validation/schemas.js';
 import { auditLog } from '../utils/audit-logger.js';
 import { settingsLimiter } from '../middleware/rateLimiter.js';
@@ -65,10 +64,20 @@ router.get('/', (_req: Request, res: Response) => {
 });
 
 // PUT /api/settings — 更新设置（局部更新）
-router.put('/', settingsLimiter, validate(settingsSchema), (req: Request, res: Response) => {
+router.put('/', settingsLimiter, (req: Request, res: Response) => {
   try {
+    // 行内 Zod 校验
+    const parsed = settingsSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        success: false,
+        error: '请求参数校验失败',
+        details: parsed.error.issues.map(i => ({ path: i.path.join('.'), message: i.message })),
+      });
+      return;
+    }
     const current = readSettings();
-    const updates = req.body as Partial<AppSettings>;
+    const updates = parsed.data as Partial<AppSettings>;
 
     // 只允许更新白名单字段
     const allowedFields: (keyof AppSettings)[] = [

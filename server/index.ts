@@ -15,6 +15,7 @@ import exportRoutes from './routes/export.js';
 import circuitsimRoutes from './routes/circuitsim.js';
 import authRoutes from './routes/auth.js';
 import scrapeRoutes from './routes/scrape.js';
+import partsRoutes from './routes/parts.js';
 import { globalLimiter, authLimiter } from './middleware/rateLimiter.js';
 import { auditLog } from './utils/audit-logger.js';
 import { requireAuth } from './middleware/auth.js';
@@ -81,6 +82,7 @@ app.use('/api/projects', projectsRoutes);
 app.use('/api/projects', versionsRoutes);
 app.use('/api/projects', chatRoutes);
 app.use('/api/projects', exportRoutes);
+app.use('/api/parts', partsRoutes);
 
 // =====================
 //  静态文件服务（仅在非分离部署模式下启用）

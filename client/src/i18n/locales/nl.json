@@ -47,6 +47,14 @@
     "subtotal": "Subtotaal",
     "total": "Totaal"
   },
+  "bomTab": {
+    "electrical": "Elektrisch",
+    "mechanical": "Mechanisch",
+    "other": "Overig",
+    "total": "Totaal",
+    "noData": "Geen BOM-gegevens beschikbaar",
+    "exportCSV": "CSV exporteren"
+  },
   "instructions": {
     "estimatedTime": "Geschatte Tijd",
     "toolsNeeded": "Benodigd Gereedschap"
@@ -64,7 +72,16 @@
     "alternativesFor": "Alternatieven voor:"
   },
   "wiring": {
-    "noData": "Geen bedradingsgegevens beschikbaar."
+    "noData": "Geen bedradingsgegevens beschikbaar.",
+    "prompt": "Bedradingsprompt",
+    "componentType": "Componenttype",
+    "componentError": "Componentfout",
+    "connectionLine": "Verbindingslijn",
+    "addComponent": "Component toevoegen",
+    "removeComponent": "Component verwijderen",
+    "dragComponent": "Component slepen",
+    "zoom": "Zoomen",
+    "pan": "Pannen"
   },
   "mech": {
     "noData": "Geen mechanische lay-outgegevens beschikbaar."
@@ -297,5 +314,24 @@
     "chatSend": "Verzenden",
     "chatThinking": "Denken...",
     "chatError": "Verzoek mislukt, probeer het opnieuw."
+  },
+  "partsTab": {
+    "title": "Onderdelen & Kosten",
+    "searchPlaceholder": "Zoek een onderdeel",
+    "categoryAll": "Alle",
+    "categoryElectrical": "Elektrisch",
+    "categoryMechanical": "Mechanisch",
+    "view3d": "3D-weergave",
+    "view3dClose": "Sluit 3D",
+    "name": "Naam",
+    "qty": "Aantal",
+    "unit": "Stukprijs",
+    "source": "Bron",
+    "subtotal": "Subtotaal",
+    "electrical": "Elektrisch ({{count}})",
+    "mechanical": "Mechanisch ({{count}})",
+    "totalEstimate": "Geschatte totale kosten",
+    "exportCSV": "CSV exporteren",
+    "noData": "Geen onderdelen beschikbaar"
   }
 }

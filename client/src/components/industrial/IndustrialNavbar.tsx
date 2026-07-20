@@ -34,10 +34,10 @@ export default function IndustrialNavbar({
 
   const tabs: { key: IndustrialTab; label: string }[] = [
     { key: 'info', label: t('industrial.navbar.tabInfo') },
-    { key: 'parts', label: t('industrial.navbar.tabParts') },
     { key: 'wiring', label: t('industrial.navbar.tabWiring') },
     { key: 'mech', label: t('industrial.navbar.tabMech') },
     { key: 'instructions', label: t('industrial.navbar.tabInstructions') },
+    { key: 'parts', label: t('industrial.navbar.tabParts') },
   ];
 
   const showWiringAction = activeTab === 'wiring';

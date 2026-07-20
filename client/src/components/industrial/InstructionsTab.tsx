@@ -24,6 +24,20 @@ export default function InstructionsTab({ project }: InstructionsTabProps) {
         <div className="instructions-progress">8 / 26</div>
       </div>
       <div className="instructions-breadcrumb">工具与制造 &gt; 材料 &gt; 说明书</div>
+      {(project.tools || project.estimatedTime) && (
+        <div className="instructions-meta">
+          {project.tools && project.tools.length > 0 && (
+            <div className="instructions-tools">
+              <strong>所需工具：</strong> {project.tools.join('、')}
+            </div>
+          )}
+          {project.estimatedTime && (
+            <div className="instructions-time">
+              <strong>预计耗时：</strong> {project.estimatedTime}
+            </div>
+          )}
+        </div>
+      )}
       <div className="instructions-list">
         {project.instructions.map((step) => (
           <div key={step.stepNumber} className="instruction-step">
@@ -35,6 +49,7 @@ export default function InstructionsTab({ project }: InstructionsTabProps) {
               </button>
               {openSteps.includes(step.stepNumber) && (
                 <>
+                  {step.duration && <div className="step-duration">⏱ {step.duration}</div>}
                   <p>{step.description}</p>
                   <div className="instruction-thumbnail-row">
                     <div className="instruction-thumbnail">部件图</div>

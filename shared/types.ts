@@ -135,6 +135,39 @@ export interface AlternativePart {
 
 export interface Part {
   alternativeComponents: AlternativePart[];
+  /** 项目中引用的零部件数据源（用于文档/聊天上下文） */
+  sources?: PartSource[];
+}
+
+// ===== 多平台零部件数据源 =====
+export interface PartSource {
+  platform: 'amazon' | 'baishitong' | 'taobao' | '1688' | 'digikey' | 'mouser' | 'lcsc' | 'other';
+  title: string;
+  price: number;
+  currency: string;
+  url: string;
+  imageUrl?: string;
+  /** 关键规格参数（如 "M3 x 6mm", "100pcs", "A2 Stainless"） */
+  specs?: Record<string, string>;
+  rating?: number;
+  reviewCount?: number;
+  inStock: boolean;
+  category: string;
+  brand?: string;
+  /** 平台 SKU/ASIN */
+  sku?: string;
+  moq?: number;
+  /** 数据抓取/更新时间 */
+  updatedAt?: string;
+}
+
+export interface PartSearchResponse {
+  success: boolean;
+  query: string;
+  results: PartSource[];
+  /** 数据来源: 实时抓取/本地兜底/缓存 */
+  source: 'live' | 'fallback' | 'cache';
+  error?: string;
 }
 
 // ===== PCB Layout =====

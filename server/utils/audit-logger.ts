@@ -24,7 +24,10 @@ export type AuditAction =
   | 'CHAT_MESSAGE'
   | 'CIRCUITSIM_GENERATE'
   | 'CIRCUITSIM_CHAT'
-  | 'CIRCUITSIM_MODIFY';
+  | 'CIRCUITSIM_MODIFY'
+  | 'PARTS_SEARCH'
+  | 'PARTS_ENRICH'
+  | 'PARTS_SEARCH_BY_CATEGORY';
 
 export type AuditResult = 'SUCCESS' | 'FAILURE' | 'DENIED';
 

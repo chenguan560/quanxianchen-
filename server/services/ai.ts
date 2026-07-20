@@ -454,6 +454,191 @@ You are executing a predefined modification task. The user instruction below is 
   }
 }
 
+// ===== 通用 AI 聊天（带项目上下文） =====
+
+const CHAT_SYSTEM_PROMPT = `You are HardwareForge AI, a hardware engineering assistant integrated into Crow5.
+You help users understand their hardware projects, suggest improvements, explain components and wiring, and answer technical questions.
+
+You have access to the user's current project data (when provided) as context.
+Use it to give specific, actionable advice.
+Keep responses concise and technically accurate.
+
+Rules:
+- Use the project context to reference specific components, pins, and connections
+- Suggest concrete improvements with reasoning
+- If you don't know something, say so — don't make up specifications
+- For wiring/PCB questions, be precise about pin numbers and connections
+- For BOM questions, suggest specific parts with alternatives when possible
+- Keep responses under 500 words unless the user asks for more detail
+- Format code blocks and technical terms clearly`;
+
+export interface ChatContext {
+  projectName?: string;
+  projectVersion?: string;
+  info?: any;
+  bom?: any;
+  wiring?: any;
+  mech?: any;
+  pcb?: any;
+  firmware?: any;
+}
+
+export interface ChatResponse {
+  success: boolean;
+  text: string;
+  source: 'ai' | 'fallback';
+}
+
+/**
+ * 与 AI 对话（带项目上下文）。
+ * 如果 API Key 未配置，返回基于规则的兜底回复。
+ */
+export async function chatWithAI(
+  message: string,
+  context?: ChatContext,
+  timeoutMs = 60000,
+): Promise<ChatResponse> {
+  const sanitizedMsg = sanitizeInput(message);
+  const config = getRuntimeConfig();
+  const client = createClient(config);
+
+  // 无 API Key → 兜底回复
+  if (!config.apiKey || !client) {
+    return {
+      success: true,
+      text: generateFallbackChatReply(sanitizedMsg, context),
+      source: 'fallback',
+    };
+  }
+
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+    const contextStr = context ? buildContextString(context) : 'No project context available.';
+
+    const response = await client.chat.completions.create({
+      model: config.model,
+      messages: [
+        { role: 'system', content: CHAT_SYSTEM_PROMPT },
+        {
+          role: 'user',
+          content: `Project context:\n${contextStr}\n\nUser message: ${sanitizedMsg}`,
+        },
+      ],
+      temperature: 0.5,
+      max_tokens: config.maxTokens || 2000,
+    }, {
+      signal: controller.signal,
+    });
+
+    clearTimeout(timeoutId);
+
+    const content = response.choices[0]?.message?.content;
+    if (!content) throw new Error('No content in response');
+
+    return { success: true, text: content, source: 'ai' };
+  } catch (error: any) {
+    console.error('[AI Chat] Error:', error.message);
+    return {
+      success: true,
+      text: generateFallbackChatReply(sanitizedMsg, context),
+      source: 'fallback',
+    };
+  }
+}
+
+/** 构建上下文文本 */
+function buildContextString(ctx: ChatContext): string {
+  const parts: string[] = [];
+
+  if (ctx.projectName) parts.push(`Project: ${ctx.projectName}`);
+  if (ctx.projectVersion) parts.push(`Version: ${ctx.projectVersion}`);
+
+  if (ctx.info) {
+    parts.push(`Summary: ${ctx.info.summary || '(no summary)'}`);
+    if (ctx.info.features?.length) {
+      parts.push(`Features: ${ctx.info.features.join(', ')}`);
+    }
+  }
+
+  if (ctx.bom?.items?.length) {
+    const itemLines = ctx.bom.items.map((i: any) =>
+      `  - ${i.name} x${i.quantity} (${i.category}, ~$${i.price})`
+    );
+    parts.push(`BOM (${ctx.bom.items.length} items, total ~$${ctx.bom.totalCost}):\n${itemLines.join('\n')}`);
+  }
+
+  if (ctx.wiring?.components?.length) {
+    parts.push(`Components: ${ctx.wiring.components.map((c: any) => c.name).join(', ')}`);
+    if (ctx.wiring.connections?.length) {
+      parts.push(`Connections: ${ctx.wiring.connections.length} wire(s)`);
+    }
+  }
+
+  if (ctx.firmware?.platform) {
+    parts.push(`Firmware platform: ${ctx.firmware.platform}`);
+  }
+
+  return parts.join('\n');
+}
+
+/** 兜底回复生成器（无 AI 或 AI 失败时使用） */
+function generateFallbackChatReply(message: string, context?: ChatContext): string {
+  const lower = message.toLowerCase();
+
+  // BOM 相关问题
+  if (lower.includes('bom') || lower.includes('物料') || lower.includes('component') || lower.includes('part')) {
+    if (context?.bom?.items?.length) {
+      const total = context.bom.items.length;
+      const cost = context.bom.totalCost;
+      return `当前项目 BOM 共有 ${total} 个物料，总成本约 $${cost}。${
+        total > 5
+          ? `建议检查是否有冗余物料可以合并。`
+          : `如果需要补充零部件采购来源，可以使用「零部件搜索」功能。`
+      }`;
+    }
+    return '暂无 BOM 数据。你可以先生成项目，或手动录入物料清单。';
+  }
+
+  // 布线/连接问题
+  if (lower.includes('wiring') || lower.includes('布线') || lower.includes('connect') || lower.includes('连接')) {
+    if (context?.wiring?.connections?.length) {
+      return `项目当前有 ${context.wiring.connections.length} 条连线，涉及 ${context.wiring.components?.length || 0} 个元器件。建议检查供电和地的连接是否正确。`;
+    }
+    return '暂无布线数据。生成项目后可以查看接线图。';
+  }
+
+  // PCB 相关问题
+  if (lower.includes('pcb') || lower.includes('layout') || lower.includes('板子')) {
+    return 'PCB 布局建议：先放置核心元件（MCU/连接器），再围绕它们布置去耦电容和外围元件。保持模拟和数字区域分离。';
+  }
+
+  // 固件问题
+  if (lower.includes('firmware') || lower.includes('code') || lower.includes('代码') || lower.includes('upload')) {
+    if (context?.firmware?.platform) {
+      return `项目使用 ${context.firmware.platform} 平台。确保已安装必要的库文件后再编译上传。`;
+    }
+    return '固件开发建议：先定义引脚映射，再实现核心功能逻辑，最后添加错误处理。';
+  }
+
+  // 通用硬件建议
+  if (lower.includes('suggest') || lower.includes('建议') || lower.includes('improve') || lower.includes('改进')) {
+    return '通用建议：\n1. 确保电源供电能力充足（留 30% 余量）\n2. 关键信号线加 100nF 去耦电容\n3. 使用接插件而非直接焊接以便调试\n4. 添加防反接保护二极管';
+  }
+
+  // 价格/预算
+  if (lower.includes('price') || lower.includes('价格') || lower.includes('cost') || lower.includes('成本') || lower.includes('budget') || lower.includes('预算')) {
+    if (context?.bom?.totalCost) {
+      return `当前项目总成本约 $${context.bom.totalCost}。要降低成本可以考虑：\n1. 使用国产替代芯片\n2. 批量采购（10+ 起订通常有折扣）\n3. 简化 PCB 层数`;
+    }
+    return '暂无成本数据。生成项目后可以查看 BOM 成本分析。';
+  }
+
+  // 默认回复
+  return `收到你的消息：「${message.substring(0, 100)}」\n\n我当前处于离线模式，只能提供基础建议。如需更详细的解答，请配置 API Key 启用 AI 对话。`;
+}
+
 // ===== Demo 回退 =====
 
 function generateDemoProject(prompt: string) {

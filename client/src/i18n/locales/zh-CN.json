@@ -58,6 +58,14 @@
     "subtotal": "小计",
     "total": "总计"
   },
+  "bomTab": {
+    "electrical": "电气",
+    "mechanical": "机械",
+    "other": "其他",
+    "total": "总计",
+    "noData": "暂无 BOM 数据",
+    "exportCSV": "导出 CSV"
+  },
   "instructions": {
     "estimatedTime": "预计时间",
     "toolsNeeded": "所需工具"
@@ -75,7 +83,16 @@
     "copied": "已复制"
   },
   "wiring": {
-    "noData": "暂无接线数据。"
+    "noData": "暂无接线数据。",
+    "prompt": "接线提示",
+    "componentType": "元件类型",
+    "componentError": "元件错误",
+    "connectionLine": "连接线",
+    "addComponent": "添加元件",
+    "removeComponent": "移除元件",
+    "dragComponent": "拖拽元件",
+    "zoom": "缩放",
+    "pan": "平移"
   },
   "mech": {
     "noData": "暂无机械布局数据。"
@@ -322,5 +339,24 @@
     "chatSend": "发送",
     "chatThinking": "思考中...",
     "chatError": "请求失败，请重试。"
+  },
+  "partsTab": {
+    "title": "零件与成本",
+    "searchPlaceholder": "寻找零件",
+    "categoryAll": "全部",
+    "categoryElectrical": "电气",
+    "categoryMechanical": "机械",
+    "view3d": "3D 视图",
+    "view3dClose": "关闭 3D",
+    "name": "名称",
+    "qty": "数量",
+    "unit": "单价",
+    "source": "资料来源",
+    "subtotal": "小计",
+    "electrical": "电气 ({{count}})",
+    "mechanical": "机械 ({{count}})",
+    "totalEstimate": "总预估成本",
+    "exportCSV": "导出 CSV",
+    "noData": "暂无零件数据"
   }
 }

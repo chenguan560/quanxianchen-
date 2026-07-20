@@ -47,6 +47,14 @@
     "subtotal": "소계",
     "total": "합계"
   },
+  "bomTab": {
+    "electrical": "전기",
+    "mechanical": "기계",
+    "other": "기타",
+    "total": "합계",
+    "noData": "BOM 데이터 없음",
+    "exportCSV": "CSV 내보내기"
+  },
   "instructions": {
     "estimatedTime": "예상 시간",
     "toolsNeeded": "필요한 도구"
@@ -64,7 +72,16 @@
     "copied": "복사됨"
   },
   "wiring": {
-    "noData": "배선 데이터가 없습니다."
+    "noData": "배선 데이터가 없습니다.",
+    "prompt": "배선 프롬프트",
+    "componentType": "컴포넌트 유형",
+    "componentError": "컴포넌트 오류",
+    "connectionLine": "연결선",
+    "addComponent": "컴포넌트 추가",
+    "removeComponent": "컴포넌트 제거",
+    "dragComponent": "컴포넌트 드래그",
+    "zoom": "확대/축소",
+    "pan": "이동"
   },
   "mech": {
     "noData": "기계 레이아웃 데이터가 없습니다."
@@ -297,5 +314,24 @@
     "chatSend": "보내기",
     "chatThinking": "생각 중...",
     "chatError": "요청 실패, 다시 시도하세요."
+  },
+  "partsTab": {
+    "title": "부품 및 비용",
+    "searchPlaceholder": "부품 찾기",
+    "categoryAll": "전체",
+    "categoryElectrical": "전기",
+    "categoryMechanical": "기계",
+    "view3d": "3D 보기",
+    "view3dClose": "3D 닫기",
+    "name": "이름",
+    "qty": "수량",
+    "unit": "단가",
+    "source": "출처",
+    "subtotal": "소계",
+    "electrical": "전기 ({{count}})",
+    "mechanical": "기계 ({{count}})",
+    "totalEstimate": "예상 총 비용",
+    "exportCSV": "CSV 내보내기",
+    "noData": "부품 데이터가 없습니다"
   }
 }

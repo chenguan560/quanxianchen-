@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import type { IndustrialProject, IndustrialPart } from '../../types';
+import MechView3D from '../MechView3D';
 
 interface PartsTabProps {
   project: IndustrialProject;
@@ -11,7 +12,7 @@ export default function PartsTab({ project }: PartsTabProps) {
   const [show3DView, setShow3DView] = useState(false);
 
   const filteredParts = useMemo(() => {
-    let list = project.parts;
+    let list = project.parts ?? [];
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       list = list.filter((part) =>
@@ -54,6 +55,24 @@ export default function PartsTab({ project }: PartsTabProps) {
           </div>
         </div>
       </div>
+
+      {show3DView && (
+        <div className="ind-card">
+          <div className="ind-card-header">
+            <span className="ind-card-title">部件 3D 布局</span>
+          </div>
+          <div className="mech-viewer" style={{ height: 420 }}>
+            <MechView3D
+              components={project.mech.components}
+              enclosure={project.mech.enclosure}
+              dark={false}
+              showGrid
+              variant="solid"
+              style={{ position: 'absolute', inset: 0 }}
+            />
+          </div>
+        </div>
+      )}
 
       <div className="ind-card">
         <table className="ind-table parts-table">

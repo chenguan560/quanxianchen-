@@ -47,6 +47,14 @@
     "subtotal": "小計",
     "total": "合計"
   },
+  "bomTab": {
+    "electrical": "電気",
+    "mechanical": "機械",
+    "other": "その他",
+    "total": "合計",
+    "noData": "BOMデータがありません",
+    "exportCSV": "CSVエクスポート"
+  },
   "instructions": {
     "estimatedTime": "所要時間",
     "toolsNeeded": "必要な工具"
@@ -64,7 +72,16 @@
     "copied": "コピーしました"
   },
   "wiring": {
-    "noData": "配線データはありません。"
+    "noData": "配線データはありません。",
+    "prompt": "配線プロンプト",
+    "componentType": "コンポーネントタイプ",
+    "componentError": "コンポーネントエラー",
+    "connectionLine": "接続線",
+    "addComponent": "コンポーネント追加",
+    "removeComponent": "コンポーネント削除",
+    "dragComponent": "コンポーネントドラッグ",
+    "zoom": "ズーム",
+    "pan": "パン"
   },
   "mech": {
     "noData": "機械レイアウトデータはありません。"
@@ -297,5 +314,24 @@
     "chatSend": "送信",
     "chatThinking": "考え中...",
     "chatError": "リクエストに失敗しました。再試行してください。"
+  },
+  "partsTab": {
+    "title": "部品とコスト",
+    "searchPlaceholder": "部品を探す",
+    "categoryAll": "すべて",
+    "categoryElectrical": "電気",
+    "categoryMechanical": "機械",
+    "view3d": "3D ビュー",
+    "view3dClose": "3Dを閉じる",
+    "name": "名称",
+    "qty": "数量",
+    "unit": "単価",
+    "source": "出典",
+    "subtotal": "小計",
+    "electrical": "電気 ({{count}})",
+    "mechanical": "機械 ({{count}})",
+    "totalEstimate": "推定総コスト",
+    "exportCSV": "CSVをエクスポート",
+    "noData": "部品データがありません"
   }
 }

@@ -22,6 +22,8 @@ export interface IndustrialProject {
   wiring: IndustrialWiring;
   mech: IndustrialMech;
   instructions: IndustrialInstruction[];
+  tools?: string[];
+  estimatedTime?: string;
   costSummary: IndustrialCostSummary;
 }
 
@@ -79,6 +81,7 @@ export interface IndustrialInstruction {
   stepNumber: number;
   title: string;
   description: string;
+  duration?: string;
   warnings?: string[];
 }
 

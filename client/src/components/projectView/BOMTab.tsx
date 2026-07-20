@@ -1,12 +1,63 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { HardwareProject } from '../../types';
+import type { BOMItem, HardwareProject } from '../../types';
 import CollapsibleSection from './CollapsibleSection';
 import BOMPanel from '../BOMPanel';
 import AlternativePartsPanel from '../AlternativePartsPanel';
 
 interface BOMTabProps {
   project: HardwareProject;
+}
+
+function categorize(item: BOMItem): 'electrical' | 'mechanical' | 'other' {
+  const cat = item.category.toLowerCase();
+  if (['resistor', 'capacitor', 'ic', 'diode', 'transistor', 'connector', 'led', 'sensor', 'inductor', 'transformer', 'relay', 'fuse', 'switch', 'battery', 'electrical'].some(k => cat.includes(k))) return 'electrical';
+  if (['mechanical', 'enclosure', 'screw', 'nut', 'bolt', 'washer', 'bracket', 'mount', 'hinge', 'spring', 'bearing', 'gasket', 'hardware'].some(k => cat.includes(k))) return 'mechanical';
+  return 'other';
+}
+
+function CostSummaryCard({ items }: { items: BOMItem[] }) {
+  const { t } = useTranslation();
+  const groups = useMemo(() => {
+    const map: Record<string, { qty: number; cost: number }> = {
+      electrical: { qty: 0, cost: 0 },
+      mechanical: { qty: 0, cost: 0 },
+      other: { qty: 0, cost: 0 },
+    };
+    for (const item of items) {
+      const key = categorize(item);
+      map[key].qty += item.quantity;
+      map[key].cost += item.price * item.quantity;
+    }
+    return map;
+  }, [items]);
+
+  const totalQty = items.reduce((s, i) => s + i.quantity, 0);
+  const totalCost = items.reduce((s, i) => s + i.price * i.quantity, 0);
+
+  const labels: Record<string, string> = {
+    electrical: t('bomTab.electrical'),
+    mechanical: t('bomTab.mechanical'),
+    other: t('bomTab.other'),
+  };
+
+  return (
+    <div className="cost-summary-card">
+      {(['electrical', 'mechanical', 'other'] as const).map(key => (
+        <div key={key} className={`cost-summary-item cost-summary-${key}`}>
+          <span className="cost-summary-label">{labels[key]}</span>
+          <span className="cost-summary-value">{groups[key].qty}x</span>
+          <span className="cost-summary-price">${groups[key].cost.toFixed(2)}</span>
+        </div>
+      ))}
+      <div className="cost-summary-divider" />
+      <div className="cost-summary-item cost-summary-total">
+        <span className="cost-summary-label">{t('bomTab.total')}</span>
+        <span className="cost-summary-value">{totalQty}x</span>
+        <span className="cost-summary-price">${totalCost.toFixed(2)}</span>
+      </div>
+    </div>
+  );
 }
 
 export default function BOMTab({ project }: BOMTabProps) {
@@ -51,6 +102,9 @@ export default function BOMTab({ project }: BOMTabProps) {
 
   return (
     <div className="tab-content">
+      {/* Cost Summary Card */}
+      {hasBOM && <CostSummaryCard items={bom.items} />}
+
       {/* BOM Table */}
       {hasBOM && (
         <CollapsibleSection
@@ -78,7 +132,7 @@ export default function BOMTab({ project }: BOMTabProps) {
 
       {/* Alternative Parts */}
       {hasAlternatives && (
-        <CollapsibleSection title={t('panel.alternativeParts')} defaultOpen={false}>
+        <CollapsibleSection title={t('panel.alternativeParts')} defaultOpen>
           <AlternativePartsPanel
           part={project.part}
           bomItems={project.bom.items.map(i => ({ id: i.id, name: i.name }))}
