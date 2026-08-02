@@ -107,8 +107,8 @@ describe('extractWithSpider', () => {
     '  <h2><a href="/dp/B0TEST123/ref=sr_1_1"><span>ESP32 DevKit V1 开发板</span></a></h2>',
     '  <span class="a-price-whole">12</span><span class="a-price-fraction">99</span>',
     '  <img class="s-image" src="https://img.example.com/esp32.jpg">',
-    '  <span aria-label="4.6 out of 5 stars">★</span>',
-    '  <span aria-label="1,234 ratings">1,234</span>',
+    '  <a aria-label="4.6 out of 5 stars, rating details">★</a>',
+    '  <a aria-label="1,234 ratings">1,234</a>',
     '</div>',
     '<div data-component-type="s-search-result" data-asin="B0TEST456">',
     '  <h2><a href="https://www.amazon.com/dp/B0TEST456"><span>ESP32 扩展板</span></a></h2>',
@@ -201,7 +201,7 @@ describe('searchPartsWithCrawler', () => {
     '  <h2><a href="/dp/B0TEST123"><span>ESP32 开发板</span></a></h2>',
     '  <span class="a-price-whole">12</span><span class="a-price-fraction">99</span>',
     '  <img class="s-image" src="https://img.example.com/esp32.jpg">',
-    '  <span aria-label="4.6 out of 5 stars">★</span>',
+    '  <a aria-label="4.6 out of 5 stars, rating details">★</a>',
     '</div>',
   ].join('\n');
 

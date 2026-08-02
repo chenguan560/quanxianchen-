@@ -27,15 +27,15 @@ const AMAZON_HTML = `
     <h2><a href="/dp/B0FCTEST1"><span>M3 x 6mm Firecrawl Screw</span></a></h2>
     <span class="a-price-whole">6.99</span><span class="a-price-fraction">00</span>
     <img class="s-image" src="https://img.example.com/m3.jpg" alt=""/>
-    <span aria-label="4.5 out of 5 stars"></span>
-    <span aria-label="120 ratings"></span>
+    <a aria-label="4.5 out of 5 stars, rating details"></a>
+    <a aria-label="120 ratings"></a>
   </div>
   <div data-component-type="s-search-result" data-asin="B0FCTEST2">
     <h2><a href="/dp/B0FCTEST2"><span>M4 x 10mm Firecrawl Bolt</span></a></h2>
     <span class="a-price-whole">9.99</span><span class="a-price-fraction">00</span>
     <img class="s-image" src="https://img.example.com/m4.jpg" alt=""/>
-    <span aria-label="4.8 out of 5 stars"></span>
-    <span aria-label="320 ratings"></span>
+    <a aria-label="4.8 out of 5 stars, rating details"></a>
+    <a aria-label="320 ratings"></a>
   </div>
 </body></html>`;
 

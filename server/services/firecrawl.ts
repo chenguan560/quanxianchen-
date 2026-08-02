@@ -9,13 +9,15 @@
 //   FIRECRAWL_ENABLED    是否启用（仅当 === 'true' 视为启用，默认 false）
 //   FIRECRAWL_API_KEY    API key（缺失时视为未配置，scrape 直接返回 null）
 //   FIRECRAWL_API_URL    自定义 API 地址（默认 https://api.firecrawl.dev）
-//   FIRECRAWL_TIMEOUT_MS 超时毫秒数（默认 20000）
+//   FIRECRAWL_TIMEOUT_MS 超时毫秒数（默认 30000；eBay 首次抓取偶发 >20s，超时后自动重试 1 次）
 // 注意：本文件由「先写代码骨架」阶段按契约落盘的最小实现，
 //       供测试先行验证；后续实现子代理如需调整，须保持上述契约不变。
 // ============================================================
 
 const DEFAULT_API_URL = 'https://api.firecrawl.dev';
-const DEFAULT_TIMEOUT_MS = 20000;
+const DEFAULT_TIMEOUT_MS = 30000;
+const MAX_ATTEMPTS = 2;
+const RETRY_DELAY_MS = 500;
 
 function env(name: string): string | undefined {
   return process.env[name];
@@ -38,13 +40,9 @@ function requestTimeoutMs(): number {
 }
 
 /**
- * 抓取指定 URL 的 HTML 内容。
- * 返回 null 表示不可用（未配置 / 网络错误 / 超时 / 非 2xx / 上游 success=false / 空内容），
- * 任何情况下都不抛出异常。
+ * 单次抓取尝试。返回 null 表示本次失败（网络错误 / 超时 / 非 2xx / 上游 success=false / 空内容）。
  */
-export async function scrapeHtml(url: string): Promise<string | null> {
-  if (!isFirecrawlEnabled()) return null;
-
+async function scrapeAttempt(url: string): Promise<string | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), requestTimeoutMs());
   try {
@@ -71,6 +69,26 @@ export async function scrapeHtml(url: string): Promise<string | null> {
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * 抓取指定 URL 的 HTML 内容。
+ * 失败（网络错误 / 超时 / 非 2xx / 空内容）时自动重试 1 次——
+ * Firecrawl 对已抓过的 URL 有结果缓存，重试通常快速成功，
+ * 可显著缓解 eBay 等重 JS 页面首次抓取偶发超时的问题。
+ * 返回 null 表示最终不可用，任何情况下都不抛出异常。
+ */
+export async function scrapeHtml(url: string): Promise<string | null> {
+  if (!isFirecrawlEnabled()) return null;
+
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    const html = await scrapeAttempt(url);
+    if (html !== null) return html;
+    if (attempt < MAX_ATTEMPTS) {
+      await new Promise(r => setTimeout(r, RETRY_DELAY_MS));
+    }
+  }
+  return null;
 }
 
 export interface FirecrawlHealth {

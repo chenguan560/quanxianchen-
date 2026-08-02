@@ -155,10 +155,45 @@ describe('scrapeHtml 失败降级', () => {
     vi.stubGlobal('fetch', fetchFn);
 
     const p = scrapeHtml('https://example.com/slow');
-    await vi.advanceTimersByTimeAsync(100);
+    // 推进时间越过「首次超时(50ms) + 重试延迟(500ms) + 二次超时(50ms)」后重试也结束
+    await vi.advanceTimersByTimeAsync(1000);
 
     await expect(p).resolves.toBeNull();
-    expect(fetchFn).toHaveBeenCalledTimes(1);
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
+
+  it('首次超时后自动重试 1 次，重试成功则返回 HTML', async () => {
+    stubConfigured({ timeoutMs: '50' });
+    vi.useFakeTimers();
+
+    let call = 0;
+    const fetchFn = vi.fn().mockImplementation(
+      (_url: string, init: RequestInit) => {
+        call++;
+        if (call === 1) {
+          // 第一次：永不完成，等待超时 abort
+          return new Promise((_resolve, reject) => {
+            init.signal?.addEventListener('abort', () =>
+              reject(new DOMException('The operation was aborted', 'AbortError')),
+            );
+          });
+        }
+        // 第二次：立即成功（模拟 Firecrawl 命中已抓取缓存）
+        return Promise.resolve(
+          new Response(JSON.stringify({ success: true, html: TEST_HTML }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+      },
+    );
+    vi.stubGlobal('fetch', fetchFn);
+
+    const p = scrapeHtml('https://example.com/slow');
+    await vi.advanceTimersByTimeAsync(1000);
+
+    await expect(p).resolves.toBe(TEST_HTML);
+    expect(fetchFn).toHaveBeenCalledTimes(2);
   });
 
   it('空内容（200 但 html 为空字符串）→ 返回 null', async () => {

@@ -53,8 +53,10 @@ const AMAZON_SPIDER: SpiderConfig = {
     priceWhole: { selector: '.a-price-whole', type: 'text', regex: '[0-9.]+', transform: 'float' },
     priceFraction: { selector: '.a-price-fraction', type: 'text', regex: '[0-9]+', transform: 'int' },
     imageUrl: { selector: 'img.s-image', type: 'attr', attr: 'src' },
-    rating: { selector: 'span[aria-label*="stars"]', type: 'attr', attr: 'aria-label', regex: '[\\d.]+', transform: 'float' },
-    reviews: { selector: 'span[aria-label*="ratings"], span[aria-label*="stars"] + span', type: 'text', regex: '([\\d,]+)', transform: 'int' },
+    // 真实 Amazon DOM：评分/评价数是 <a aria-label="4.9 out of 5 stars, rating details"> / <a aria-label="43 ratings">
+    // （曾用 span 选择器导致真实页面评分永远为空；span 保留以兼容旧版 DOM）
+    rating: { selector: 'a[aria-label*="stars"], span[aria-label*="stars"]', type: 'attr', attr: 'aria-label', regex: '[\\d.]+', transform: 'float' },
+    reviews: { selector: 'a[aria-label*="ratings"], span[aria-label*="ratings"]', type: 'attr', attr: 'aria-label', regex: '([\\d,]+)', transform: 'int' },
     asin: { selector: '', type: 'attr', attr: 'data-asin' },
     brand: { selector: '[data-testid="brand"]', type: 'text', transform: 'strip' },
   },
