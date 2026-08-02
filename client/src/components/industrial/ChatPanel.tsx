@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ChatMessage, ChatSuggestion } from '../../types';
-import { sendChatMessage, modifyProject } from '../../api';
+import { sendChatMessage, streamChatMessage, modifyProject } from '../../api';
 
 interface ChatPanelProps {
   projectId: string;
@@ -19,8 +19,10 @@ export default function ChatPanel({ projectId, projectTitle, versionLabel, versi
   const [mode, setMode] = useState('轻量版');
   const [suggestions, setSuggestions] = useState<ChatSuggestion[]>([]);
   const [loading, setLoading] = useState(false);
+  const [streaming, setStreaming] = useState(false); // 流式回复进行中（增量渲染，不再显示"思考中"）
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   /** Auto-resize textarea */
   const autoResize = useCallback(() => {
@@ -32,7 +34,10 @@ export default function ChatPanel({ projectId, projectTitle, versionLabel, versi
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, loading]);
+  }, [messages, loading, streaming]);
+
+  // 卸载时中断未完成的流式请求
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   const handleSend = async () => {
     if (!input.trim() || loading) return;
@@ -51,32 +56,71 @@ export default function ChatPanel({ projectId, projectTitle, versionLabel, versi
       text: userText,
       timestamp: new Date().toISOString(),
     };
-    setMessages(prev => [...prev, userMsg]);
+    const placeholder: ChatMessage = {
+      id: `ai-stream-${Date.now()}`,
+      role: 'ai',
+      text: '',
+      timestamp: new Date().toISOString(),
+    };
+    setMessages(prev => [...prev, userMsg, placeholder]);
     setLoading(true);
+    setStreaming(true);
+
+    const abort = new AbortController();
+    abortRef.current = abort;
+
+    let reply = '';
+    let gotEvent = false;
 
     try {
-      const data = await sendChatMessage(projectId, userText, messages);
-      const aiMsg: ChatMessage = {
-        id: `ai-${Date.now()}`,
-        role: 'ai',
-        text: data.reply,
-        timestamp: new Date().toISOString(),
-      };
-      setMessages(prev => [...prev, aiMsg]);
 
-      if (data.suggestions) {
-        setSuggestions(data.suggestions);
+      await streamChatMessage(projectId, userText, messages, evt => {
+        gotEvent = true;
+        if (typeof evt.delta === 'string') {
+          reply += evt.delta;
+          // 增量更新占位气泡（不再显示"思考中"）
+          setMessages(prev =>
+            prev.map(m => (m.id === placeholder.id ? { ...m, text: reply } : m))
+          );
+        }
+        if (evt.suggestions && Array.isArray(evt.suggestions)) {
+          setSuggestions(evt.suggestions as ChatSuggestion[]);
+        }
+      }, abort.signal);
+
+      if (reply.trim()) {
+        setMessages(prev =>
+          prev.map(m => (m.id === placeholder.id ? { ...m, text: reply } : m))
+        );
+      } else if (!gotEvent) {
+        // 流未产出任何内容 → 显示兜底错误
+        setMessages(prev =>
+          prev.map(m =>
+            m.id === placeholder.id
+              ? { ...m, text: t('industrial.chat.errorMsg') }
+              : m
+          )
+        );
       }
-    } catch {
-      const errMsg: ChatMessage = {
-        id: `err-${Date.now()}`,
-        role: 'ai',
-        text: t('industrial.chat.errorMsg'),
-        timestamp: new Date().toISOString(),
-      };
-      setMessages(prev => [...prev, errMsg]);
+    } catch (err: unknown) {
+      // 用户主动中止（取消请求）→ 保留已生成的部分
+      if (abort.signal.aborted) {
+        setMessages(prev =>
+          prev.map(m => (m.id === placeholder.id ? { ...m, text: reply } : m))
+        );
+      } else {
+        setMessages(prev =>
+          prev.map(m =>
+            m.id === placeholder.id
+              ? { ...m, text: t('industrial.chat.errorMsg') }
+              : m
+          )
+        );
+      }
     } finally {
       setLoading(false);
+      setStreaming(false);
+      abortRef.current = null;
     }
   };
 
@@ -155,7 +199,7 @@ export default function ChatPanel({ projectId, projectTitle, versionLabel, versi
             </div>
           </div>
         ))}
-        {loading && (
+        {loading && !streaming && (
           <div className="chat-message ai">
             <div className="avatar">AI</div>
             <div className="bubble"><span>{t('industrial.chat.thinking')}</span></div>

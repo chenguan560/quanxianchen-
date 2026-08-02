@@ -10,7 +10,7 @@ import { validate } from '../middleware/validate.js';
 import { chatSchema } from '../validation/schemas.js';
 import { auditLog } from '../utils/audit-logger.js';
 import { projectWriteLimiter } from '../middleware/rateLimiter.js';
-import { chatWithAI } from '../services/ai.js';
+import { chatWithAI, streamChatWithAI } from '../services/ai.js';
 import type { ChatContext } from '../services/ai.js';
 
 const router = Router();
@@ -84,6 +84,96 @@ router.post('/:id/chat', projectWriteLimiter, validate(chatSchema), async (req: 
   } catch (error: any) {
     console.error('[ChatRoute] Error:', error);
     res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * POST /api/projects/:id/chat/stream
+ * 流式聊天：SSE 逐字返回 AI 回复，首字延迟从「等完整回复」降到「首个 token」
+ */
+router.post('/:id/chat/stream', projectWriteLimiter, validate(chatSchema), async (req: Request, res: Response) => {
+  try {
+    const project = readProject(req.params.id);
+    if (!project) {
+      res.status(404).json({ success: false, error: 'Project not found' });
+      return;
+    }
+
+    const { message, messages: rawMessages } = req.body;
+    if (!message || typeof message !== 'string') {
+      res.status(400).json({ success: false, error: 'Message is required' });
+      return;
+    }
+
+    const currentVersion = project.versions[project.currentVersionIndex];
+    const v = currentVersion; // shorthand
+
+    const chatContext: ChatContext = {
+      projectName: project.title || project.info?.summary,
+      projectVersion: v?.versionLabel,
+      info: v?.info,
+      bom: v?.bom,
+      wiring: v?.wiring,
+      mech: v?.mech,
+      pcb: v?.pcb,
+      firmware: v?.firmware,
+    };
+
+    // 建立 SSE 连接
+    res.status(200);
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no'); // 禁用 Nginx 缓冲，保证逐字到达
+    res.flushHeaders();
+
+    let source = 'fallback';
+    let hasSuggestions = false;
+
+    try {
+      for await (const evt of streamChatWithAI(message, chatContext)) {
+        // 客户端断开 → 立即终止生成
+        if (res.writableEnded || res.closed) break;
+        if (evt.source) source = evt.source;
+        res.write(`data: ${JSON.stringify(evt)}\n\n`);
+
+        if (evt.done) {
+          // 兜底模式下补一条建议事件（与旧接口行为一致）
+          if (source === 'fallback') {
+            const suggestions = generateFallbackSuggestions(message, chatContext);
+            if (suggestions.length > 0) {
+              hasSuggestions = true;
+              res.write(`data: ${JSON.stringify({ suggestions })}\n\n`);
+            }
+          }
+          break;
+        }
+      }
+    } catch (streamErr: any) {
+      console.error('[ChatRoute] Stream error:', streamErr?.message);
+      if (!res.writableEnded) {
+        res.write(`data: ${JSON.stringify({ delta: '（回复中断，请重试）', done: true, source: 'fallback' })}\n\n`);
+      }
+    } finally {
+      res.end();
+    }
+
+    auditLog({
+      timestamp: new Date().toISOString(),
+      action: 'CHAT_MESSAGE',
+      result: 'SUCCESS',
+      resourceId: project.id,
+      detail: `Message: "${message.substring(0, 80)}..." | Source: ${source} | Stream: true | Suggestions: ${hasSuggestions}`,
+    });
+  } catch (error: any) {
+    // 错误发生在建流之前 → 仍以 JSON 返回
+    if (!res.headersSent) {
+      res.status(500).json({ success: false, error: error.message });
+    } else if (!res.writableEnded) {
+      res.write(`data: ${JSON.stringify({ delta: '（服务错误，请重试）', done: true, source: 'fallback' })}\n\n`);
+      res.end();
+    }
+    console.error('[ChatRoute] Error:', error);
   }
 });
 

@@ -433,6 +433,70 @@ export async function sendChatMessage(
   return handleResponse<ChatResponse>(res, 'Chat failed');
 }
 
+/**
+ * 流式聊天：通过 SSE 逐段接收 AI 回复。
+ * onEvent 收到的事件：
+ *   { delta: string }            — 增量文本（立即追加渲染）
+ *   { done: true, source }       — 流结束
+ *   { suggestions: [...] }       — 兜底建议（可选）
+ * 可传 AbortSignal 取消请求（组件卸载/用户停止）。
+ */
+export async function streamChatMessage(
+  projectId: string,
+  message: string,
+  messages: ChatMessage[] | undefined,
+  onEvent: (evt: { delta?: string; done?: boolean; source?: string; suggestions?: unknown[] }) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  const res = await fetch(`${API_BASE}/projects/${projectId}/chat/stream`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify({ message, messages }),
+    signal,
+  });
+
+  if (!res.ok || !res.body) {
+    let errText = '';
+    try {
+      errText = await res.text();
+    } catch {
+      /* 忽略 */
+    }
+    throw new Error(errText || `Chat stream failed (HTTP ${res.status})`);
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+
+      // 按 SSE 事件分隔符（空行）切分
+      let sep: number;
+      while ((sep = buffer.indexOf('\n\n')) !== -1) {
+        const raw = buffer.slice(0, sep);
+        buffer = buffer.slice(sep + 2);
+        for (const line of raw.split('\n')) {
+          if (!line.startsWith('data: ')) continue;
+          try {
+            const evt = JSON.parse(line.slice(6));
+            if (evt && (evt.delta || evt.done || evt.suggestions)) onEvent(evt);
+          } catch {
+            /* 忽略坏帧 */
+          }
+        }
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 export async function modifyProject(
   projectId: string,
   message: string,
