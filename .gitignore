@@ -15,3 +15,6 @@ _*.py
 _test.*
 *_test.html
 E*temp_project_check.json
+
+# 调试探针脚本（dbg-*.mts / probe-*.mts 等）
+server/scripts/.tmp/

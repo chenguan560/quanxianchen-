@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import EditableTitle from '../projectView/EditableTitle';
 import BlueprintGenerator, { type ViewMode, type BlueprintTheme } from './BlueprintGenerator';
@@ -14,6 +14,7 @@ interface InfoTabProps {
 }
 
 const VIEW_CYCLE: ViewMode[] = ['isometric', 'top', 'front', 'side'];
+const VIEW_MODE_KEY = 'hardwareforge-viewmode';
 const THEME_CYCLE: BlueprintTheme[] = ['blueprint', 'modern', 'minimal'];
 
 export default function InfoTab({
@@ -25,8 +26,16 @@ export default function InfoTab({
 }: InfoTabProps) {
   const { t } = useTranslation();
   const { costSummary } = project;
-  const [viewMode, setViewMode] = useState<ViewMode>('isometric');
+  const [viewMode, setViewMode] = useState<ViewMode>(() => {
+    const saved = localStorage.getItem(VIEW_MODE_KEY);
+    return (VIEW_CYCLE as readonly string[]).includes(saved ?? '') ? (saved as ViewMode) : 'isometric';
+  });
   const [theme, setTheme] = useState<BlueprintTheme>('blueprint');
+
+  // 视图选择跨会话持久化（刷新不再回退 isometric）
+  useEffect(() => {
+    localStorage.setItem(VIEW_MODE_KEY, viewMode);
+  }, [viewMode]);
 
   const handleRegenerate = useCallback(() => {
     setViewMode(prev => {
