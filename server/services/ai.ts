@@ -548,6 +548,12 @@ export async function retryAICall<T>(
       return await fn();
     } catch (error) {
       lastError = error;
+      // 超时（AbortError）不重试：重试只会让用户等得更久
+      const isTimeout = error instanceof Error && error.name === 'AbortError';
+      if (isTimeout) {
+        console.warn(`[${options.label}] timed out after ${attempt + 1} attempt(s), aborting`);
+        break;
+      }
       if (attempt < maxRetries) {
         const msg = error instanceof Error ? error.message : String(error);
         console.warn(`[${options.label}] Attempt ${attempt + 1}/${maxRetries + 1} failed: ${msg}`);
@@ -561,7 +567,7 @@ export async function retryAICall<T>(
 
 // ===== 核心 API =====
 
-export async function generateProject(rawPrompt: string, timeoutMs = 120000) {
+export async function generateProject(rawPrompt: string, timeoutMs = 90000) {
   const prompt = sanitizeInput(rawPrompt);
   const config = getRuntimeConfig();
 
@@ -588,6 +594,7 @@ export async function generateProject(rawPrompt: string, timeoutMs = 120000) {
         ],
         response_format: { type: 'json_object' },
         temperature: config.temperature,
+        // 实测 3000 tokens 会逼模型砍字段（固件/机械/装配/PCB 缺失），恢复完整配额
         max_tokens: config.maxTokens,
       }, {
         signal: controller.signal,
@@ -623,7 +630,7 @@ export async function modifyProject(
     firmware?: any;
   },
   rawInstruction: string,
-  timeoutMs = 120000,
+  timeoutMs = 100000,
   mode?: string
 ): Promise<typeof currentProject | null> {
   const instruction = sanitizeInput(rawInstruction);
@@ -797,6 +804,85 @@ export async function chatWithAI(
   }
 }
 
+/**
+ * 流式聊天事件
+ */
+export interface ChatStreamEvent {
+  delta?: string;            // 增量文本
+  done?: boolean;            // 流结束
+  error?: string;            // 错误信息（此时前端应显示兜底或提示）
+  source?: 'ai' | 'fallback';
+}
+
+/**
+ * 流式与 AI 对话（带项目上下文）。
+ * 首字秒出，逐 token 推送；无 API Key 或出错时直接返回兜底全文。
+ */
+export async function* streamChatWithAI(
+  message: string,
+  context?: ChatContext,
+  timeoutMs = 90000,
+): AsyncGenerator<ChatStreamEvent> {
+  const sanitizedMsg = sanitizeInput(message);
+  const config = getRuntimeConfig();
+  const client = createClient(config);
+
+  // 无 API Key → 兜底回复
+  if (!config.apiKey || !client) {
+    yield { delta: generateFallbackChatReply(sanitizedMsg, context), done: true, source: 'fallback' };
+    return;
+  }
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  let emittedAny = false;
+
+  try {
+    const contextStr = context ? buildContextString(context) : 'No project context available.';
+
+    const stream = await client.chat.completions.create({
+      model: config.model,
+      messages: [
+        { role: 'system', content: CHAT_SYSTEM_PROMPT },
+        {
+          role: 'user',
+          content: `Project context:\n${contextStr}\n\nUser message: ${sanitizedMsg}`,
+        },
+      ],
+      temperature: 0.5,
+      // 聊天回复限制在 1500 tokens 内，显著加快返回
+      max_tokens: Math.min(config.maxTokens || 2000, 1500),
+      stream: true,
+    }, {
+      signal: controller.signal,
+    });
+
+    for await (const chunk of stream) {
+      const delta = chunk.choices?.[0]?.delta?.content;
+      if (delta) {
+        emittedAny = true;
+        yield { delta, source: 'ai' };
+      }
+    }
+
+    clearTimeout(timeoutId);
+    yield { done: true, source: 'ai' };
+  } catch (error: any) {
+    clearTimeout(timeoutId);
+    console.error('[AI Chat] Stream error:', error?.message);
+
+    // 若已输出部分内容，直接收尾，不再混入兜底全文
+    if (emittedAny) {
+      yield { done: true, source: 'ai' };
+      return;
+    }
+    yield { delta: generateFallbackChatReply(sanitizedMsg, context), done: true, source: 'fallback' };
+  } finally {
+    // 客户端提前断开（生成器被外部 break 终止）时，清理超时定时器
+    clearTimeout(timeoutId);
+  }
+}
+
 /** 构建上下文文本 */
 function buildContextString(ctx: ChatContext): string {
   const parts: string[] = [];
@@ -812,10 +898,16 @@ function buildContextString(ctx: ChatContext): string {
   }
 
   if (ctx.bom?.items?.length) {
-    const itemLines = ctx.bom.items.map((i: any) =>
+    // 裁剪超大 BOM：只送前 40 项，避免 prompt 过大拖慢首字延迟
+    const MAX_BOM_ITEMS = 40;
+    const shown = ctx.bom.items.slice(0, MAX_BOM_ITEMS);
+    const itemLines = shown.map((i: any) =>
       `  - ${i.name} x${i.quantity} (${i.category}, ~$${i.price})`
     );
-    parts.push(`BOM (${ctx.bom.items.length} items, total ~$${ctx.bom.totalCost}):\n${itemLines.join('\n')}`);
+    const truncated = ctx.bom.items.length > MAX_BOM_ITEMS
+      ? `\n  ... 另有 ${ctx.bom.items.length - MAX_BOM_ITEMS} 项已省略`
+      : '';
+    parts.push(`BOM (${ctx.bom.items.length} items, total ~$${ctx.bom.totalCost}):\n${itemLines.join('\n')}${truncated}`);
   }
 
   if (ctx.wiring?.components?.length) {
