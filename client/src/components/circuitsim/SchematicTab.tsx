@@ -5,6 +5,7 @@
 import { useRef, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CircuitSchematic, SchematicNode } from '../../types';
+import { IconEmoji } from '../icons/IconEmoji';
 
 interface SchematicTabProps {
   schematic: CircuitSchematic;
@@ -721,6 +722,16 @@ export default function SchematicTab({ schematic, onRunAnalysis, analysisLoading
       ctx.fillStyle = '#a0a0a0';
       ctx.font = '10px sans-serif';
       ctx.fillText(node.value, cx, cy + labelOffset + 14);
+
+      // 元数据（如有）
+      if (node.metadata && Object.keys(node.metadata).length > 0) {
+        ctx.fillStyle = '#787878';
+        ctx.font = '9px sans-serif';
+        const entries = Object.entries(node.metadata);
+        entries.forEach(([k, v], i) => {
+          ctx.fillText(`${k}: ${v}`, cx, cy + labelOffset + 28 + i * 12);
+        });
+      }
     }
   }, [schematic, hasContent]);
 
@@ -742,7 +753,7 @@ export default function SchematicTab({ schematic, onRunAnalysis, analysisLoading
     return (
       <div className="circuitsim-tab-content schematic-tab">
         <div className="empty-state">
-          <div className="empty-icon">🔌</div>
+          <div className="empty-icon"><IconEmoji name="plug" /></div>
           <h3>{t('circuitsim.schematic.noSchematic', '暂无原理图')}</h3>
           <p>{t('circuitsim.schematic.noSchematicHint', '请先在元件页添加电路元件，或通过聊天生成电路。')}</p>
         </div>

@@ -14,6 +14,7 @@
   - [项目类型](#项目类型)
   - [版本系统](#版本系统)
   - [AI 集成](#ai-集成)
+  - [Firecrawl 采集引擎（可选）](#firecrawl-采集引擎可选)
 - [多语言支持](#多语言支持)
 - [配置说明](#配置说明)
 
@@ -120,10 +121,10 @@ npm run dev
 ```
 
 `npm run dev` 会并行启动：
-- **Server** (端口 3001) — `npm run dev:server`
-- **Client** (端口 5173) — `npm run dev:client`
+- **Client** (端口 3001，vite 前端入口) — `npm run dev:client`
+- **Server** (内部端口 3101，由 vite 代理 `/api` 转发) — `npm run dev:server`
 
-访问 **http://localhost:5173** 即可使用。
+访问 **http://localhost:3001** 即可使用（前端与 API 统一在 3001，无需关心后端内部端口）。
 
 ### 其他脚本
 
@@ -136,7 +137,7 @@ npm run start         # 生产模式（server 托管前端静态文件）
 
 ### 配置 AI
 
-首次使用时，需要进入设置页面（`http://localhost:5173/settings`）配置 API Key。支持自定义 endpoint 和模型（如 DeepSeek、OpenAI 等兼容 API）。
+首次使用时，需要进入设置页面（`http://localhost:3001/settings`）配置 API Key。支持自定义 endpoint 和模型（如 DeepSeek、OpenAI 等兼容 API）。
 
 ---
 
@@ -248,6 +249,34 @@ AI 服务通过 OpenAI 兼容 API 实现，支持以下能力：
 4. **智能建议** — 在修改结果中附带可操作的后续建议
 
 AI 配置（API Key、Base URL、Model、Temperature 等）通过设置页面管理，存储在 `server/settings.json`。
+
+### Firecrawl 采集引擎（可选）
+
+[Firecrawl](https://firecrawl.dev) 用于 JS 渲染页面的实时采集。**默认关闭**——不配置任何 firecrawl 环境变量时，系统行为与现状完全一致（现有直接抓取 + 本地兜底数据）。
+
+**开启方式（三步）：**
+
+1. 在 [firecrawl.dev](https://firecrawl.dev) 注册并获取 API Key；
+2. 在 `.env` 中配置 `FIRECRAWL_ENABLED=true` 和 `FIRECRAWL_API_KEY=...`（完整变量清单见 `.env.example` 对应段落）；
+3. 重启服务（`npm run dev` 或 `npm start`）。
+
+**降级链：** firecrawl（JS 渲染）→ 现有 fetch+cheerio 直连 → 本地兜底数据；firecrawl 抓取成功时结果 `source` 为 `live`。
+
+**自托管注意事项：**
+
+- 官方 docker compose 全家桶（api + redis + playwright-service + worker）需要 Docker 与充足内存（建议 ≥4GB）；
+- 无法运行在 Render 免费层 / Cloudflare Workers 等无 Docker 环境；
+- 自托管对外提供服务需注意 AGPL-3.0 许可，使用云 API 可规避部署与许可问题。
+
+**运行时验证：**
+
+```bash
+curl http://localhost:3001/api/scrape/health
+```
+
+返回采集引擎健康与启用状态（未启用时不影响现有采集功能）。
+
+可配置变量（均在 `.env`，默认值见 `.env.example`）：`FIRECRAWL_ENABLED`（默认 false）、`FIRECRAWL_API_KEY`（启用必填）、`FIRECRAWL_API_URL`（默认云服务，自托管填 `http://localhost:3002`）、`FIRECRAWL_TIMEOUT_MS`（默认 20000）。
 
 ---
 

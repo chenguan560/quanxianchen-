@@ -7,3 +7,11 @@ server/data/
 server/settings.json
 temp_quanxianchen/
 NUL
+
+# 开发期临时产物
+*.err
+*.orig
+_*.py
+_test.*
+*_test.html
+E*temp_project_check.json

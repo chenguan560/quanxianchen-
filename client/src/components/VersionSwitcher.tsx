@@ -446,18 +446,40 @@ export default function VersionSwitcher({
 
           {/* Version list */}
           {loading && versions.length === 0 ? (
-            <div
-              style={{
-                textAlign: 'center',
-                padding: 20,
-                color: 'var(--color-text-secondary)',
-              }}
-            >
-              <div
-                className="spinner"
-                style={{ width: 24, height: 24, margin: '0 auto 8px' }}
-              />
-              Loading...
+            <div style={{ padding: '8px 0' }}>
+              {[1, 2, 3].map((i) => (
+                <div
+                  key={i}
+                  style={{
+                    padding: '10px 10px',
+                    marginBottom: 6,
+                    borderRadius: 'var(--radius)',
+                    border: '1px solid var(--color-border)',
+                  }}
+                >
+                  <div
+                    className="skeleton-line skeleton-line--title"
+                    style={{ width: '40%', marginBottom: 8 }}
+                  />
+                  <div
+                    className="skeleton-line skeleton-line--text"
+                    style={{ marginBottom: 4 }}
+                  />
+                  <div
+                    className="skeleton-line skeleton-line--text short"
+                    style={{ marginBottom: 10 }}
+                  />
+                  <div style={{ display: 'flex', gap: 5, marginBottom: 8 }}>
+                    <span className="skeleton-line skeleton-line--badge" />
+                    <span className="skeleton-line skeleton-line--badge" />
+                    <span className="skeleton-line skeleton-line--badge" />
+                  </div>
+                  <div
+                    className="skeleton-line skeleton-line--text"
+                    style={{ width: '30%', height: 10 }}
+                  />
+                </div>
+              ))}
             </div>
           ) : (
             <div

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { HardwareProject } from '../../types';
 import CollapsibleSection from './CollapsibleSection';
+import { IconEmoji } from '../icons/IconEmoji';
 import BOMTable from '../BOMTable';
 
 interface OverviewTabProps {
@@ -18,7 +19,7 @@ export default function OverviewTab({ project }: OverviewTabProps) {
   if (!info && !hasBOM) {
     return (
       <div className="tab-empty-state">
-        <div className="tab-empty-icon">📋</div>
+        <div className="tab-empty-icon"><IconEmoji name="clipboard" /></div>
         <p>{t('overviewTab.noData')}</p>
       </div>
     );

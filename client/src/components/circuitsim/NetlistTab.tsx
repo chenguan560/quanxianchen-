@@ -3,6 +3,7 @@
 // ============================================================
 
 import { useTranslation } from 'react-i18next';
+import { IconEmoji } from '../icons/IconEmoji';
 
 interface NetlistTabProps {
   netlist?: string;
@@ -27,7 +28,7 @@ export default function NetlistTab({ netlist, isLoading }: NetlistTabProps) {
     return (
       <div className="circuitsim-tab-content netlist-tab">
         <div className="empty-state">
-          <div className="empty-icon">📝</div>
+          <div className="empty-icon"><IconEmoji name="fileText" /></div>
           <h3>{t('circuitsim.netlist.noNetlist', '暂无网表')}</h3>
           <p>{t('circuitsim.netlist.noNetlistHint', '请先添加电路元件并生成网表。')}</p>
         </div>

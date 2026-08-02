@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ChatMessage, ChatSuggestion } from '../../types';
 import { sendChatMessage, modifyProject } from '../../api';
@@ -19,11 +19,30 @@ export default function ChatPanel({ projectId, projectTitle, versionLabel, versi
   const [mode, setMode] = useState('轻量版');
   const [suggestions, setSuggestions] = useState<ChatSuggestion[]>([]);
   const [loading, setLoading] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  /** Auto-resize textarea */
+  const autoResize = useCallback(() => {
+    const ta = textareaRef.current;
+    if (!ta) return;
+    ta.style.height = 'auto';
+    ta.style.height = Math.min(ta.scrollHeight, 150) + 'px';
+  }, []);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, loading]);
 
   const handleSend = async () => {
     if (!input.trim() || loading) return;
     const userText = input.trim();
     setInput('');
+
+    // Reset textarea height
+    if (textareaRef.current) {
+      textareaRef.current.style.height = 'auto';
+    }
 
     // 先把用户消息塞进去
     const userMsg: ChatMessage = {
@@ -165,8 +184,13 @@ export default function ChatPanel({ projectId, projectTitle, versionLabel, versi
 
       <div className="chat-input-area">
         <textarea
+          ref={textareaRef}
           value={input}
-          onChange={e => setInput(e.target.value)}
+          onChange={e => {
+            setInput(e.target.value);
+            // Defer auto-resize to next tick after state flush
+            requestAnimationFrame(autoResize);
+          }}
           onKeyDown={handleKeyDown}
           placeholder={t('industrial.chat.placeholder')}
           rows={1}
@@ -174,7 +198,7 @@ export default function ChatPanel({ projectId, projectTitle, versionLabel, versi
         />
         <div className="chat-input-controls">
           <button className="chat-ask-btn" onClick={handleSend} disabled={!input.trim() || loading}>
-            {t('industrial.chat.send')}
+            {loading ? t('industrial.chat.sending', '...') : t('industrial.chat.send')}
           </button>
           <select
             value={mode}
@@ -187,6 +211,7 @@ export default function ChatPanel({ projectId, projectTitle, versionLabel, versi
           </select>
         </div>
       </div>
+      <div ref={messagesEndRef} />
     </div>
   );
 }

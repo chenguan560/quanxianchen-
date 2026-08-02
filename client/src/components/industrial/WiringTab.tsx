@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
-import type { IndustrialProject } from '../../types';
+import type { IndustrialProject, IndustrialWiringComponent } from '../../types';
+import { IconEmoji } from '../icons/IconEmoji';
 
 interface WiringTabProps {
   project: IndustrialProject;
@@ -158,13 +159,27 @@ export default function WiringTab({ project, onEnrichWiring }: WiringTabProps) {
     display: components.filter((c) => c.type.includes('display')).length,
   }), [components]);
 
-  // 力导向布局
+  // 力导向布局（静态初始位置）
   const svgW = 800;
   const svgH = 520;
   const pad = 60;
-  const positions = useMemo(() => {
+  const staticPositions = useMemo(() => {
     return forceLayout(components, connections, svgW, svgH, pad);
   }, [components, connections, svgW, svgH, pad]);
+
+  // 节点拖拽覆盖位置
+  const [overridePos, setOverridePos] = useState<Record<string, { x: number; y: number }>>({});
+  const [dragNode, setDragNode] = useState<string | null>(null);
+  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+
+  // 合并位置：优先拖拽覆盖
+  const positions = useMemo(() => {
+    const merged = new Map<string, { x: number; y: number }>();
+    for (const [id, p] of staticPositions) {
+      merged.set(id, overridePos[id] ?? p);
+    }
+    return merged;
+  }, [staticPositions, overridePos]);
 
   const viewBox = useMemo(() => {
     return `0 0 ${svgW} ${svgH}`;
@@ -184,35 +199,58 @@ export default function WiringTab({ project, onEnrichWiring }: WiringTabProps) {
     return `${minX - extra} ${minY - extra} ${maxX - minX + extra * 2} ${maxY - minY + extra * 2}`;
   }, [positions, viewBox]);
 
-  // 交互控制
+  // 交互控制（画布平移/缩放）
   const handleWheel = useCallback((e: React.WheelEvent) => {
     e.preventDefault();
     setZoom(z => Math.max(0.2, Math.min(3, z * (e.deltaY > 0 ? 0.9 : 1.1))));
   }, []);
 
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
-    if (e.button === 0) {
+    if (e.button === 0 && !dragNode) {
       setDragging(true);
       setDragStart({ x: e.clientX, y: e.clientY });
       setPanStart({ x: pan.x, y: pan.y });
     }
-  }, [pan]);
+  }, [pan, dragNode]);
 
   const handleMouseMove = useCallback((e: React.MouseEvent) => {
-    if (dragging) {
+    if (dragNode) {
+      const svg = svgRef.current;
+      if (!svg) return;
+      const rect = svg.getBoundingClientRect();
+      const scaleX = svgW / rect.width;
+      const scaleY = svgH / rect.height;
+      const x = (e.clientX - rect.left) * scaleX + dragOffset.x;
+      const y = (e.clientY - rect.top) * scaleY + dragOffset.y;
+      setOverridePos(prev => ({ ...prev, [dragNode]: { x, y } }));
+    } else if (dragging) {
       setPan({ x: panStart.x + e.clientX - dragStart.x, y: panStart.y + e.clientY - dragStart.y });
     }
-  }, [dragging, dragStart, panStart]);
+  }, [dragNode, dragging, dragOffset, dragStart, panStart, svgW, svgH]);
 
-  const handleMouseUp = useCallback(() => setDragging(false), []);
+  const handleMouseUp = useCallback(() => { setDragging(false); setDragNode(null); }, []);
 
   useEffect(() => {
-    const up = () => setDragging(false);
+    const up = () => { setDragging(false); setDragNode(null); };
     window.addEventListener('mouseup', up);
     return () => window.removeEventListener('mouseup', up);
   }, []);
 
-  const resetView = useCallback(() => { setZoom(1); setPan({ x: 0, y: 0 }); }, []);
+  const resetView = useCallback(() => { setZoom(1); setPan({ x: 0, y: 0 }); setOverridePos({}); }, []);
+
+  // 节点拖拽启动
+  const startNodeDrag = useCallback((e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    const svg = svgRef.current;
+    if (!svg) return;
+    const rect = svg.getBoundingClientRect();
+    const scaleX = svgW / rect.width;
+    const scaleY = svgH / rect.height;
+    const p = positions.get(id);
+    if (!p) return;
+    setDragNode(id);
+    setDragOffset({ x: p.x - (e.clientX - rect.left) * scaleX, y: p.y - (e.clientY - rect.top) * scaleY });
+  }, [positions, svgW, svgH]);
 
   return (
     <div className="wiring-layout">
@@ -268,7 +306,7 @@ export default function WiringTab({ project, onEnrichWiring }: WiringTabProps) {
         {components.length === 0 ? (
           <div className="wiring-canvas wiring-empty">
             <div className="wiring-empty-content">
-              <div className="wiring-empty-icon">⚡</div>
+              <div className="wiring-empty-icon"><IconEmoji name="bolt" /></div>
               <p className="wiring-empty-text">尚未添加任何电气元件</p>
               <p className="wiring-empty-hint">点击"丰富布线"自动生成布线方案，或切换到设备清单添加元件</p>
             </div>
@@ -373,9 +411,10 @@ export default function WiringTab({ project, onEnrichWiring }: WiringTabProps) {
                     fill="var(--ind-surface)"
                     stroke={compColor}
                     strokeWidth="1.5"
-                    style={{ transition: 'stroke-width 0.15s' }}
+                    style={{ transition: 'stroke-width 0.15s', cursor: 'move' }}
                     onMouseEnter={(e) => { e.currentTarget.style.strokeWidth = '2.5'; }}
                     onMouseLeave={(e) => { e.currentTarget.style.strokeWidth = '1.5'; }}
+                    onMouseDown={(e) => startNodeDrag(e, comp.id)}
                   />
                   {/* 类型指示圆点 */}
                   <circle cx={x + 14} cy={y + 14} r={5} fill={compColor} />

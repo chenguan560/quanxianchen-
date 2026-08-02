@@ -26,7 +26,13 @@ export default function Login() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
       });
-      const data = await res.json();
+      let data: any;
+      try {
+        data = await res.json();
+      } catch {
+        setError('服务器返回了无效数据');
+        return;
+      }
 
       if (!data.success) {
         setError(data.error || '登录失败');

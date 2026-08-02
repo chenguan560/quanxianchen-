@@ -7,7 +7,9 @@
     "settings": "设置",
     "languageSwitch": "切换语言",
     "switchToLight": "切换到亮色模式",
-    "switchToDark": "切换到暗色模式"
+    "switchToDark": "切换到暗色模式",
+    "library": "资料库",
+    "newProject": "新建项目"
   },
   "sidebar": {
     "home": "首页",
@@ -30,7 +32,9 @@
     ],
     "loading": "正在生成你的硬件项目... 这可能需要 10-30 秒。",
     "generateError": "生成项目失败，请检查 API 密钥后重试。",
-    "recentProjects": "最近的项目"
+    "recentProjects": "最近的项目",
+    "allProjects": "全部项目",
+    "libraryTab": "资料库"
   },
   "prompt": {
     "placeholder": "描述你的硬件项目... 例如：'用 Arduino、DHT22 传感器和 LCD 显示屏构建一个温湿度监测系统，数据记录到 SD 卡'",
@@ -68,7 +72,9 @@
   },
   "instructions": {
     "estimatedTime": "预计时间",
-    "toolsNeeded": "所需工具"
+    "toolsNeeded": "所需工具",
+    "bom": "物料清单 (BOM)",
+    "pinout": "引脚说明"
   },
   "part": {
     "noAlternatives": "暂无替代零件。",
@@ -222,7 +228,19 @@
       "acceptFailed": "采纳失败：{{text}}"
     },
     "info": {
-      "regenerateImage": "重制图片",
+      "cycleView": "切换视角",
+      "cycleTheme": "切换主题",
+      "viewModes": {
+        "isometric": "等轴测",
+        "top": "俯视",
+        "front": "正视",
+        "side": "侧视"
+      },
+      "themes": {
+        "blueprint": "蓝图",
+        "modern": "现代",
+        "minimal": "极简"
+      },
       "blueprint": "蓝图",
       "userDescription": "用户描述",
       "blueprintDescription": "蓝图描述",
@@ -235,7 +253,6 @@
       "total": "总计",
       "projectOverview": "项目概览",
       "dangerZone": "危险区：永久删除此项目",
-      "viewPlan": "查看方案",
       "deleteProject": "删除项目"
     },
     "parts": {
@@ -277,7 +294,14 @@
       "progress": "{{current}} / {{total}}",
       "partDrawing": "部件图",
       "viewLarge": "查看大图",
-      "pdfPage": "PDF 页码：{{current}} / {{total}}"
+      "pdfPage": "PDF 页码：{{current}} / {{total}}",
+      "dimensioned": "带尺寸图纸",
+      "toolsLabel": "所需工具：",
+      "timeLabel": "预计耗时：",
+      "stepThumbAlt": "步骤 {{n}} 示意图",
+      "stepLargeTitle": "步骤 {{n}} 大图",
+      "stepDetailedAlt": "步骤 {{n}} 详细示意图",
+      "close": "关闭"
     },
     "sourceNames": {
       "amazon": "亚马逊",

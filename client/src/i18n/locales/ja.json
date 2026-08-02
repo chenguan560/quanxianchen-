@@ -7,10 +7,23 @@
     "settings": "設定",
     "languageSwitch": "言語切替",
     "switchToLight": "ライトモードに切り替え",
-    "switchToDark": "ダークモードに切り替え"
+    "switchToDark": "ダークモードに切り替え",
+    "library": "ライブラリ",
+    "newProject": "新規プロジェクト"
+  },
+  "sidebar": {
+    "home": "ホーム",
+    "projects": "プロジェクト",
+    "settings": "設定",
+    "recent": "最近のプロジェクト"
   },
   "home": {
     "subtitle": "自然言語でハードウェアプロジェクトを説明するだけで、AIがBOM、配線図、3Dレイアウト、組立説明書を含む完全な仕様書を自動生成します。",
+    "tagline": "AIでハードウェアを構築",
+    "placeholder": "ハードウェアプロジェクトを説明してください...",
+    "needIdea": "アイデアが必要ですか？以下の例をお試しください",
+    "send": "生成",
+    "noProjects": "プロジェクトがまだありません",
     "tryExample": "サンプルを試す：",
     "examples": [
       "Arduino、DHT22、LCDディスプレイを使った温度湿度監視システムを構築し、データをSDカードに記録",
@@ -19,7 +32,9 @@
     ],
     "loading": "ハードウェアプロジェクトを生成中... 10〜30秒かかる場合があります。",
     "generateError": "プロジェクトの生成に失敗しました。APIキーを確認して再試行してください。",
-    "recentProjects": "最近のプロジェクト"
+    "recentProjects": "最近のプロジェクト",
+    "allProjects": "すべてのプロジェクト",
+    "libraryTab": "ライブラリ"
   },
   "prompt": {
     "placeholder": "ハードウェアプロジェクトを説明してください... 例：「Arduino、DHT22センサー、LCDディスプレイを使った温度湿度監視システムを構築し、データをSDカードに記録」",
@@ -57,7 +72,9 @@
   },
   "instructions": {
     "estimatedTime": "所要時間",
-    "toolsNeeded": "必要な工具"
+    "toolsNeeded": "必要な工具",
+    "bom": "部品表 (BOM)",
+    "pinout": "ピン配置"
   },
   "part": {
     "noAlternatives": "代替部品はありません。",
@@ -153,10 +170,24 @@
     "versionDiff": "差分比較",
     "versionCreated": "バージョンが作成されました",
     "versionSwitched": "{label} に切り替えました",
-    "noDiff": "差分はありません"
+    "noDiff": "差分はありません",
+    "create": "作成",
+    "forkFrom": "フォーク",
+    "forkLabelPlaceholder": "新ブランチのラベル",
+    "forkPromptPlaceholder": "フォークの説明（任意）",
+    "forkSuccess": "{label} からフォークしました",
+    "rollbackSuccess": "{label} にロールバックしました",
+    "rollbackTo": "このバージョンにロールバック",
+    "snapshot": "スナップショットを作成",
+    "snapshotCreated": "スナップショットが作成されました",
+    "snapshotLabelPlaceholder": "スナップショットのラベル（任意）",
+    "versionNoDescription": "バージョン {label}"
   },
   "common": {
     "back": "← 戻る",
+    "delete": "削除",
+    "confirm": "確認",
+    "cancel": "キャンセル",
     "error": "エラー"
   },
   "industrial": {
@@ -197,7 +228,19 @@
       "acceptFailed": "採用に失敗しました：{{text}}"
     },
     "info": {
-      "regenerateImage": "画像を再生成",
+      "cycleView": "ビュー切替",
+      "cycleTheme": "テーマ切替",
+      "viewModes": {
+        "isometric": "アイソメトリック",
+        "top": "上面",
+        "front": "正面",
+        "side": "側面"
+      },
+      "themes": {
+        "blueprint": "ブループリント",
+        "modern": "モダン",
+        "minimal": "ミニマル"
+      },
       "blueprint": "ブループリント",
       "userDescription": "ユーザー説明",
       "blueprintDescription": "ブループリント説明",
@@ -210,7 +253,6 @@
       "total": "合計",
       "projectOverview": "プロジェクト概要",
       "dangerZone": "危険ゾーン：このプロジェクトを完全に削除",
-      "viewPlan": "計画を表示",
       "deleteProject": "プロジェクトを削除"
     },
     "parts": {
@@ -252,7 +294,14 @@
       "progress": "{{current}} / {{total}}",
       "partDrawing": "部品図",
       "viewLarge": "拡大表示",
-      "pdfPage": "PDFページ：{{current}} / {{total}}"
+      "pdfPage": "PDFページ：{{current}} / {{total}}",
+      "dimensioned": "寸法入り図面",
+      "toolsLabel": "必要な工具：",
+      "timeLabel": "所要時間目安：",
+      "stepThumbAlt": "ステップ {{n}} の図",
+      "stepLargeTitle": "ステップ {{n}} 拡大図",
+      "stepDetailedAlt": "ステップ {{n}} 詳細図",
+      "close": "閉じる"
     },
     "sourceNames": {
       "amazon": "Amazon",

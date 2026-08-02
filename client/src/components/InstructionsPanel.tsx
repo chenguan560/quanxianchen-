@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { Instructions } from '../types';
+import { IconEmoji } from './icons/IconEmoji';
 
 interface InstructionsPanelProps {
   instructions: Instructions;
@@ -35,7 +36,7 @@ export default function InstructionsPanel({ instructions }: InstructionsPanelPro
               {step.warnings && step.warnings.length > 0 && (
                 <div className="step-warnings">
                   {step.warnings.map((w, i) => (
-                    <span key={i} className="warning-tag">⚠ {w}</span>
+                    <span key={i} className="warning-tag"><IconEmoji name="warning" /> {w}</span>
                   ))}
                 </div>
               )}

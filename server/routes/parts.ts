@@ -37,16 +37,22 @@ router.get('/search', requireAuth, async (req: Request, res: Response) => {
     return res.json(result);
   } catch (err: any) {
     console.error('[PartsRoute] Search error:', err);
+    auditLog({
+      timestamp: new Date().toISOString(),
+      action: 'PARTS_SEARCH',
+      result: 'FAILURE',
+      detail: `Search failed: ${err.message || 'Internal error'}`,
+    });
     return res.status(500).json({ success: false, error: err.message || 'Internal error' });
   }
 });
 
 /**
- * POST /api/projects/:id/parts/enrich
+ * POST /api/parts/:id/enrich
  * 为指定项目的 BOM 批量匹配零部件数据（含图片/价格）
  * 将结果写入 project.part.sources
  */
-router.post('/projects/:id/parts/enrich', async (req: Request, res: Response) => {
+router.post('/:id/enrich', async (req: Request, res: Response) => {
   try {
     const project = readProject(req.params.id);
     if (!project) {
@@ -108,7 +114,7 @@ router.get('/search/:category', requireAuth, async (req: Request, res: Response)
     const limit = Math.min(parseInt(req.query.limit as string || '20', 10) || 20, 50);
 
     // 如果 category 是已知平台，按平台过滤；否则作为搜索上下文前缀
-    const knownPlatforms = ['amazon', 'baishitong', 'taobao', '1688', 'lcsc'];
+    const knownPlatforms = ['amazon', 'ebay', 'baishitong', 'taobao', '1688', 'lcsc'];
     const platform = knownPlatforms.includes(category) ? category as any : 'all';
     const query = knownPlatforms.includes(category) ? q : `${category} ${q}`;
 

@@ -11,10 +11,13 @@ export default defineConfig({
     },
   },
   server: {
-    port: 5173,
+    // 统一默认端口 3001：开发时前端入口 = http://localhost:3001（vite 代理 /api → 3101）
+    port: 3001,
     proxy: {
       '/api': {
-        target: 'http://localhost:3001',
+        // dev 模式下后端内部端口为 3101（见 package.json dev:server），
+        // 生产模式由 server 在 3001 直接托管前端，不经过本代理
+        target: process.env.VITE_DEV_API || 'http://localhost:3101',
         changeOrigin: true,
       },
     },

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getSettings, updateSettings } from '../api';
 import { useAuth } from '../contexts/AuthContext';
+import { applyTheme, isTheme, type Theme } from '../theme';
 import type { AppSettings } from '../types';
 import './Settings.css';
 
@@ -30,7 +31,12 @@ export default function Settings() {
 
     getSettings(token)
       .then((data) => {
-        if (!cancelled) setSettings(data);
+        if (!cancelled) {
+          setSettings(data);
+          // 以后端设置的主题为权威源，同步到 localStorage 与 data-theme，
+          // 保证设置页、顶栏切换与刷新后的持久化三者一致。
+          applyTheme(data.theme);
+        }
       })
       .catch((err) => {
         if (!cancelled) setError(err.message || t('settings.loadError'));
@@ -60,6 +66,12 @@ export default function Settings() {
     }
 
     setSettings({ ...settings, [name]: value });
+
+    // 主题选择即预览：同步写入 localStorage 与 data-theme，
+    // 顶栏状态与刷新后的持久化立即保持一致。
+    if (name === 'theme' && isTheme(value)) {
+      applyTheme(value);
+    }
   };
 
   // —— 保存 ——
@@ -75,6 +87,8 @@ export default function Settings() {
       if (!token) throw new Error(t('settings.loginRequired'));
       const updated = await updateSettings(token, settings);
       setSettings(updated);
+      // 兜底：以保存结果为准同步主题，确保保存后 localStorage 与 data-theme 立即更新
+      if (isTheme(updated.theme)) applyTheme(updated.theme);
       setSuccess(t('settings.saved'));
     } catch (err) {
       setError(err instanceof Error ? err.message : t('settings.saveError'));
@@ -147,7 +161,7 @@ export default function Settings() {
                 onChange={handleChange}
                 className="settings-input"
               >
-                <option value="deepseek-chat">DeepSeek V4 Flash</option>
+                <option value="deepseek-chat">DeepSeek Chat</option>
                 <option value="deepseek-reasoner">DeepSeek R1</option>
                 <option value="gpt-4o">GPT-4o</option>
                 <option value="gpt-4o-mini">GPT-4o Mini</option>
@@ -162,7 +176,7 @@ export default function Settings() {
                 onChange={handleChange}
                 className="settings-input"
               >
-                <option value="deepseek-chat">DeepSeek V4 Flash</option>
+                <option value="deepseek-chat">DeepSeek Chat</option>
                 <option value="deepseek-reasoner">DeepSeek R1</option>
                 <option value="gpt-4o">GPT-4o</option>
                 <option value="gpt-4o-mini">GPT-4o Mini</option>

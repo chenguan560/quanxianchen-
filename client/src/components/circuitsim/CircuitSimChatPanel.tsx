@@ -4,11 +4,11 @@
 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ChatMessage } from '../../types';
+import type { ChatMessage, ChatSuggestion } from '../../types';
 import { useToast } from '../Toast';
 
 interface CircuitSimChatPanelProps {
-  chatApi: (message: string, history: ChatMessage[]) => Promise<string>;
+  chatApi: (message: string, history: ChatMessage[]) => Promise<{ reply: string; suggestions?: ChatSuggestion[] }>;
   onCollapse?: () => void;
 }
 
@@ -16,13 +16,23 @@ export default function CircuitSimChatPanel({ chatApi, onCollapse }: CircuitSimC
   const { t } = useTranslation();
   const { showToast } = useToast();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [suggestions, setSuggestions] = useState<ChatSuggestion[] | null>(null);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
 
   const handleSend = async () => {
     if (!input.trim() || loading) return;
-    const userText = input.trim();
+    await doSend(input.trim());
+  };
+
+  const handleSuggestionClick = async (text: string) => {
+    if (loading) return;
+    await doSend(text);
+  };
+
+  const doSend = async (userText: string) => {
     setInput('');
+    setSuggestions(null);
 
     const userMsg: ChatMessage = {
       id: `user-${Date.now()}`,
@@ -34,14 +44,17 @@ export default function CircuitSimChatPanel({ chatApi, onCollapse }: CircuitSimC
     setLoading(true);
 
     try {
-      const reply = await chatApi(userText, messages);
+      const result = await chatApi(userText, messages);
       const aiMsg: ChatMessage = {
         id: `ai-${Date.now()}`,
         role: 'ai',
-        text: reply,
+        text: result.reply,
         timestamp: new Date().toISOString(),
       };
       setMessages(prev => [...prev, aiMsg]);
+      if (result.suggestions?.length) {
+        setSuggestions(result.suggestions);
+      }
     } catch {
       const errMsg: ChatMessage = {
         id: `err-${Date.now()}`,
@@ -101,6 +114,21 @@ export default function CircuitSimChatPanel({ chatApi, onCollapse }: CircuitSimC
           </div>
         )}
       </div>
+
+      {suggestions && suggestions.length > 0 && (
+        <div className="chat-suggestions">
+          {suggestions.map(s => (
+            <button
+              key={s.id}
+              className="chat-suggestion-chip"
+              disabled={loading}
+              onClick={() => handleSuggestionClick(s.text)}
+            >
+              {s.text}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="chat-input-area">
         <textarea

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { HardwareProject } from '../../types';
 import CollapsibleSection from './CollapsibleSection';
+import { IconEmoji } from '../icons/IconEmoji';
 import FirmwarePanel from '../FirmwarePanel';
 
 interface FirmwareTabProps {
@@ -16,7 +17,7 @@ export default function FirmwareTab({ project }: FirmwareTabProps) {
   if (!hasFirmware) {
     return (
       <div className="tab-empty-state">
-        <div className="tab-empty-icon">📟</div>
+        <div className="tab-empty-icon"><IconEmoji name="device" /></div>
         <p>{t('firmwareTab.noData')}</p>
       </div>
     );

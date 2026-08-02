@@ -7,7 +7,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { v4 as uuidv4 } from 'uuid';
 import { migrateProject } from './migration.js';
-import type { HardwareProject, ProjectVersion } from '../types.js';
+import type { HardwareProject, ProjectVersion, PartSource } from '../types.js';
+import { normalizeWiringType } from '../../shared/types.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(__dirname, '..', 'data');
@@ -224,6 +225,7 @@ export function normalizeProjectData(data: Record<string, any>): {
     price: safeNumber(item?.price, 0),
     purchaseLinks: safeArray(item?.purchaseLinks, []),
     notes: safeString(item?.notes, ''),
+    imageUrl: safeString(item?.imageUrl, ''),
   }));
   bom = {
     items: bomItems,
@@ -235,7 +237,7 @@ export function normalizeProjectData(data: Record<string, any>): {
   const wiringComponents = safeArray(wiring.components, []).map((comp: any) => ({
     id: safeString(comp?.id, `comp_${Date.now()}`),
     name: safeString(comp?.name, 'Component'),
-    type: safeString(comp?.type, 'generic'),
+    type: normalizeWiringType(comp?.type),
     pins: safeArray(comp?.pins, []).map((pin: any, pi: number) => ({
       label: safeString(pin?.label, `pin_${pi}`),
       x: safeNumber(pin?.x, 0),
@@ -269,6 +271,7 @@ export function normalizeProjectData(data: Record<string, any>): {
       z: safeNumber(comp?.position?.z, 0),
     },
     color: comp?.color ? safeString(comp.color) : undefined,
+    imageUrl: comp?.imageUrl ? safeString(comp.imageUrl) : undefined,
   }));
   const mech = {
     components: mechComponents,
@@ -284,11 +287,12 @@ export function normalizeProjectData(data: Record<string, any>): {
   // --- instructions ---
   let instructions = safe(data?.instructions, DEFAULT_INSTRUCTIONS);
   const instructionSteps = safeArray(instructions.steps, []).map((step: any, idx: number) => ({
-    stepNumber: safeNumber(step?.stepNumber, idx + 1),
+    stepNumber: safeNumber(step?.stepNumber ?? step?.step_number, idx + 1),
     title: safeString(step?.title, `Step ${idx + 1}`),
     description: safeString(step?.description, ''),
     duration: step?.duration ? safeString(step.duration) : undefined,
     warnings: step?.warnings ? safeArray(step.warnings, []) : undefined,
+    imageUrl: step?.imageUrl ? safeString(step.imageUrl) : undefined,
   }));
   instructions = {
     steps: instructionSteps,
@@ -304,9 +308,29 @@ export function normalizeProjectData(data: Record<string, any>): {
       name: safeString(alt?.name, 'Alternative'),
       price: safeNumber(alt?.price, 0),
       notes: safeString(alt?.notes, ''),
+      imageUrl: alt?.imageUrl ? safeString(alt.imageUrl) : undefined,
     })),
   }));
-  part = { alternativeComponents: altComponents };
+  part = {
+    alternativeComponents: altComponents,
+    sources: safeArray(part.sources, []).map((s: any): PartSource => ({
+      platform: (safeString(s?.platform, 'other') || 'other') as PartSource['platform'],
+      title: safeString(s?.title, ''),
+      price: safeNumber(s?.price, 0),
+      currency: safeString(s?.currency, 'CNY'),
+      url: safeString(s?.url, ''),
+      imageUrl: s?.imageUrl ? safeString(s.imageUrl) : undefined,
+      specs: s?.specs && typeof s.specs === 'object' ? s.specs as Record<string, string> : undefined,
+      rating: s?.rating != null ? safeNumber(s.rating, 0) : undefined,
+      reviewCount: s?.reviewCount != null ? safeNumber(s.reviewCount, 0) : undefined,
+      inStock: s?.inStock !== undefined ? !!s.inStock : false,
+      category: safeString(s?.category, ''),
+      brand: s?.brand ? safeString(s.brand) : undefined,
+      sku: s?.sku ? safeString(s.sku) : undefined,
+      moq: s?.moq != null ? safeNumber(s.moq, 0) : undefined,
+      updatedAt: s?.updatedAt ? safeString(s.updatedAt) : undefined,
+    })),
+  };
 
   // --- pcb (optional) ---
   let pcb: any = undefined;

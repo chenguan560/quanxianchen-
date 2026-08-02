@@ -1,8 +1,8 @@
 import { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { searchAmazonThreads } from '../api';
-import { useAuth } from '../contexts/AuthContext';
 import type { AmazonThreadResult } from '../types';
+import { proxyImage } from '../utils/imageProxy';
 
 interface AmazonThreadScraperProps {
   onAddToBom?: (item: AmazonThreadResult) => void;
@@ -11,7 +11,6 @@ interface AmazonThreadScraperProps {
 
 export default function AmazonThreadScraper({ onAddToBom, existingAsins }: AmazonThreadScraperProps) {
   const { t } = useTranslation();
-  const { token } = useAuth();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<AmazonThreadResult[]>([]);
   const [loading, setLoading] = useState(false);
@@ -24,7 +23,7 @@ export default function AmazonThreadScraper({ onAddToBom, existingAsins }: Amazo
     setLoading(true);
     setError(null);
     try {
-      const data = await searchAmazonThreads(trimmed, 20, token ?? undefined);
+      const data = await searchAmazonThreads(trimmed, 20);
       setResults(data.results ?? []);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Search failed';
@@ -32,7 +31,7 @@ export default function AmazonThreadScraper({ onAddToBom, existingAsins }: Amazo
     } finally {
       setLoading(false);
     }
-  }, [query, token]);
+  }, [query]);
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === 'Enter') handleSearch();
@@ -102,7 +101,7 @@ export default function AmazonThreadScraper({ onAddToBom, existingAsins }: Amazo
                 {item.imageUrl && (
                   <img
                     className="amazon-scraper__item-img"
-                    src={item.imageUrl}
+                    src={proxyImage(item.imageUrl)}
                     alt={item.title}
                     loading="lazy"
                   />

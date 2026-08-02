@@ -189,7 +189,7 @@ const CircuitSimPage: React.FC = () => {
             onCollapse={() => setChatCollapsed(true)}
             chatApi={async (message: string, history: ChatMessage[]) => {
               const result = await chatWithCircuitSim(project.id, message, history);
-              return result.reply;
+              return result;
             }}
           />
         </div>

@@ -4,7 +4,7 @@
 
 - **Base URL:** `http://localhost:3001/api`
 - **Content-Type:** `application/json`
-- **CORS 源:** 默认允许 `http://localhost:3001` 和 `http://localhost:5173`
+- **CORS 源:** 默认允许 `http://localhost:3001`
 
 ---
 
@@ -295,6 +295,57 @@
 ### `PUT /api/settings`
 
 更新设置。
+
+---
+
+## 爬虫采集
+
+### `GET /api/scrape/health`
+
+Firecrawl 采集通道健康检查（需登录）。未配置 API key 时三项均为 `false`，不发任何网络请求。
+
+**响应:**
+
+```json
+{ "enabled": false, "configured": false, "reachable": false }
+```
+
+### `GET /api/scrape/amazon-threads`
+
+搜索 Amazon 紧固件（需登录）。
+
+**查询参数:**
+
+| 参数       | 类型     | 说明                 |
+| ---------- | -------- | -------------------- |
+| `q`        | `string` | 搜索关键词（必填）   |
+| `category` | `string` | 分类过滤（可选）     |
+| `limit`    | `number` | 结果数量（默认 20）  |
+
+### `POST /api/scrape/crawler/tools/:name`
+
+调用内置爬虫工具（自研 Scrapy-mcp 通道，需登录）。请求体为工具参数对象，未注册的工具返回 404。
+
+| 工具名           | 说明                                   |
+| ---------------- | -------------------------------------- |
+| `crawl`          | 抓取单页（CSS/XPath 提取或全文）       |
+| `scrape_page`    | 按内置 spider 模板抓取商品页           |
+| `search_and_crawl` | 搜索引擎检索后抓取结果页             |
+| `extract_schema` | 提取页面 JSON-LD / OpenGraph 结构化数据 |
+| `list_spiders`   | 列出可用 spider（无参数）              |
+
+**示例（crawl）:**
+
+```json
+{
+  "url": "https://example.com/product",
+  "selector": "h1.title",
+  "selectorType": "css",
+  "format": "json"
+}
+```
+
+**响应:** `{ "ok": true, "content": "...", "data": { ... } }`，失败时 `ok` 为 `false` 且 HTTP 400。
 
 ---
 

@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SimAnalysis } from '../../../../shared/circuitsim-types';
 import { useToast } from '../Toast';
+import { IconEmoji } from '../icons/IconEmoji';
 
 interface AnalysisTabProps {
   analyses: SimAnalysis[];
@@ -93,7 +94,7 @@ export default function AnalysisTab({ analyses, onRunAnalysis, analysisLoading, 
       <h3>{t('circuitsim.analysis.historyTitle', '历史分析结果')}</h3>
       {!analyses || analyses.length === 0 ? (
         <div className="empty-state">
-          <div className="empty-icon">📊</div>
+          <div className="empty-icon"><IconEmoji name="chart" /></div>
           <h3>{t('circuitsim.analysis.noResults', '暂无分析结果')}</h3>
           <p>{t('circuitsim.analysis.noResultsHint', '选择分析类型并点击"运行分析"开始仿真。')}</p>
         </div>

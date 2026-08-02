@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ClipboardIcon, BoltIcon, PuzzleIcon, RefreshIcon } from '../icons';
 
 export type TabId = 'overview' | 'development' | 'firmware' | 'bom-parts' | 'version-export';
 
@@ -9,12 +10,12 @@ interface TabDefinition {
   icon: ReactNode;
 }
 
-const ICONS: Record<TabId, string> = {
-  overview: '📋',
-  development: '⚡',
-  firmware: '📟',
-  'bom-parts': '🧩',
-  'version-export': '🔄',
+const ICONS: Record<TabId, ReactNode> = {
+  overview: <ClipboardIcon size={16} />,
+  development: <BoltIcon size={16} />,
+  firmware: <span style={{ fontSize: 15 }}>📟</span>,
+  'bom-parts': <PuzzleIcon size={16} />,
+  'version-export': <RefreshIcon size={16} />,
 };
 
 interface ProjectTabBarProps {

@@ -61,6 +61,8 @@ export interface BOMItem {
   datasheetUrls?: string[];
   /** 3D 模型链接（Step/STL） */
   model3dUrl?: string;
+  /** 零件图片 URL */
+  imageUrl?: string;
 }
 
 export interface BOM {
@@ -73,6 +75,16 @@ export interface WiringPin {
   label: string;
   x: number;
   y: number;
+}
+
+/** 有效的接线图组件类型列表（统一约束，防止类型失控） */
+export const WIRING_COMPONENT_TYPES = ['sensor', 'actuator', 'display', 'module', 'generic'] as const;
+export type WiringComponentType = typeof WIRING_COMPONENT_TYPES[number];
+
+/** 将任意字符串 normalize 为合法的组件类型，未知类型回退为 'module' */
+export function normalizeWiringType(raw: string): WiringComponentType {
+  if (WIRING_COMPONENT_TYPES.includes(raw as any)) return raw as WiringComponentType;
+  return 'module';
 }
 
 export interface WiringComponent {
@@ -96,21 +108,10 @@ export interface Wiring {
   connections: WiringConnection[];
 }
 
-// ===== Mech =====
-export interface MechComponent {
-  id: string;
-  name: string;
-  width: number;
-  height: number;
-  depth: number;
-  position: { x: number; y: number; z: number };
-  color?: string;
-}
-
-export interface Mech {
-  components: MechComponent[];
-  enclosure: { width: number; height: number; depth: number } | null;
-}
+// ===== Mech (re-exported from industrial-types for unified 3D layout) =====
+import type { IndustrialMechComponent, IndustrialMech } from './industrial-types';
+export type MechComponent = IndustrialMechComponent;
+export type Mech = IndustrialMech;
 
 // ===== Instructions =====
 export interface InstructionStep {
@@ -119,6 +120,8 @@ export interface InstructionStep {
   description: string;
   duration?: string;
   warnings?: string[];
+  /** 该步骤的示意图片 URL */
+  imageUrl?: string;
 }
 
 export interface Instructions {
@@ -130,7 +133,7 @@ export interface Instructions {
 // ===== Part (alternatives) =====
 export interface AlternativePart {
   forComponent: string;
-  alternatives: { name: string; price: number; notes: string }[];
+  alternatives: { name: string; price: number; notes: string; imageUrl?: string }[];
 }
 
 export interface Part {
@@ -141,7 +144,7 @@ export interface Part {
 
 // ===== 多平台零部件数据源 =====
 export interface PartSource {
-  platform: 'amazon' | 'baishitong' | 'taobao' | '1688' | 'digikey' | 'mouser' | 'lcsc' | 'other';
+  platform: 'amazon' | 'ebay' | 'baishitong' | 'taobao' | '1688' | 'digikey' | 'mouser' | 'lcsc' | 'other';
   title: string;
   price: number;
   currency: string;
@@ -261,6 +264,8 @@ export interface HardwareProject {
   firmwareDeploy?: FirmwareDeploy;
   publish?: PublishInfo;
   devOps?: DevOpsDeploy;
+  /** 3D 机械布局预览缩略数据（与 Mech 兼容，用于列表/卡片渲染） */
+  mechPreview?: MechPreview;
 }
 
 // ===== API Request =====
@@ -281,16 +286,42 @@ export interface ProjectResponse {
   error?: string;
 }
 
+export interface ProjectListItem {
+  id: string;
+  title: string;
+  prompt: string;
+  createdAt: string;
+  versionCount: number;
+  currentVersionLabel: string;
+  /** 社区画廊字段（仅公开项目返回） */
+  coverImage?: string;
+  tags?: string[];
+  authorName?: string;
+  isPublished?: boolean;
+  visibility?: 'private' | 'public' | 'link-only';
+  publishedAt?: string;
+  /** 3D 机械布局预览缩略数据（用于列表卡片实时渲染） */
+  mechPreview?: MechPreview;
+}
+
+/** 3D 机械布局预览缩略数据（轻量化，随列表接口下发） */
+export interface MechPreview {
+  components: {
+    id: string;
+    name: string;
+    width: number;
+    height: number;
+    depth: number;
+    position: { x: number; y: number; z: number };
+    color?: string;
+    imageUrl?: string;
+  }[];
+  enclosure: { width: number; height: number; depth: number } | null;
+}
+
 export interface ProjectsListResponse {
   success: boolean;
-  projects: {
-    id: string;
-    title: string;
-    prompt: string;
-    createdAt: string;
-    versionCount: number;
-    currentVersionLabel: string;
-  }[];
+  projects: ProjectListItem[];
 }
 
 export interface ProjectVersionSummary {
@@ -468,6 +499,12 @@ export interface PublishInfo {
   license?: string;
   archiveUrl?: string;
   versionTag?: string;
+  /** 社区画廊封面图 URL */
+  coverImage?: string;
+  /** 社区搜索/筛选标签 */
+  tags?: string[];
+  /** 发布者显示名 */
+  authorName?: string;
 }
 
 // ===== DevOps Deploy（DevOps 部署配置） =====

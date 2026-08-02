@@ -7,7 +7,9 @@
     "settings": "Settings",
     "languageSwitch": "Switch Language",
     "switchToLight": "Switch to light mode",
-    "switchToDark": "Switch to dark mode"
+    "switchToDark": "Switch to dark mode",
+    "library": "Library",
+    "newProject": "New Project"
   },
   "sidebar": {
     "home": "Home",
@@ -30,7 +32,9 @@
     ],
     "loading": "Generating your hardware project... This may take 10-30 seconds.",
     "generateError": "Failed to generate project. Please check your API key and try again.",
-    "recentProjects": "Recent Projects"
+    "recentProjects": "Recent Projects",
+    "allProjects": "All Projects",
+    "libraryTab": "Library"
   },
   "prompt": {
     "placeholder": "Describe your hardware project... e.g., 'Build a temperature and humidity monitoring system with an Arduino, DHT22 sensor, and LCD display that logs data to an SD card'",
@@ -68,7 +72,9 @@
   },
   "instructions": {
     "estimatedTime": "Estimated Time",
-    "toolsNeeded": "Tools Needed"
+    "toolsNeeded": "Tools Needed",
+    "bom": "Bill of Materials (BOM)",
+    "pinout": "Pinout"
   },
   "part": {
     "noAlternatives": "No alternative parts listed.",
@@ -179,7 +185,9 @@
   },
   "common": {
     "back": "← Back",
+    "delete": "Delete",
     "confirm": "Confirm",
+    "cancel": "Cancel",
     "error": "Error"
   },
   "industrial": {
@@ -220,7 +228,19 @@
       "acceptFailed": "Failed to accept: {{text}}"
     },
     "info": {
-      "regenerateImage": "Regenerate Image",
+      "cycleView": "Switch View",
+      "cycleTheme": "Switch Theme",
+      "viewModes": {
+        "isometric": "Isometric",
+        "top": "Top",
+        "front": "Front",
+        "side": "Side"
+      },
+      "themes": {
+        "blueprint": "Blueprint",
+        "modern": "Modern",
+        "minimal": "Minimal"
+      },
       "blueprint": "Blueprint",
       "userDescription": "User Description",
       "blueprintDescription": "Blueprint Description",
@@ -233,7 +253,6 @@
       "total": "Total",
       "projectOverview": "Project Overview",
       "dangerZone": "Danger Zone: permanently delete this project",
-      "viewPlan": "View Plan",
       "deleteProject": "Delete Project"
     },
     "parts": {
@@ -260,7 +279,36 @@
       "display": "Display",
       "power": "Power"
     },
-    "mech": {"sidebarTitle":"3D Mech View","mainTitle":"Transparent Shell 3D Exploded View","mainUnit":"Main Control Unit","mainMCU":"Main MCU","sensor":"Sensor","actuator":"Actuator","placeholder":"3D exploded view container"},"instructions":{"title":"Instructions","breadcrumb":"Tools & Manufacturing > Materials > Instructions","progress":"{{current}} / {{total}}","partDrawing":"Part Drawing","viewLarge":"View Large","pdfPage":"PDF Page: {{current}} / {{total}}"},"sourceNames":{"amazon":"Amazon","aliexpress":"AliExpress","ebay":"eBay","supplier":"Supplier"},
+    "mech": {
+      "sidebarTitle": "3D Mech View",
+      "mainTitle": "Transparent Shell 3D Exploded View",
+      "mainUnit": "Main Control Unit",
+      "mainMCU": "Main MCU",
+      "sensor": "Sensor",
+      "actuator": "Actuator",
+      "placeholder": "3D exploded view container"
+    },
+    "instructions": {
+      "title": "Instructions",
+      "breadcrumb": "Tools & Manufacturing > Materials > Instructions",
+      "progress": "{{current}} / {{total}}",
+      "partDrawing": "Part Drawing",
+      "viewLarge": "View Large",
+      "pdfPage": "PDF Page: {{current}} / {{total}}",
+      "dimensioned": "Dimensioned Drawing",
+      "toolsLabel": "Required Tools: ",
+      "timeLabel": "Estimated Time: ",
+      "stepThumbAlt": "Step {{n}} illustration",
+      "stepLargeTitle": "Step {{n}} large view",
+      "stepDetailedAlt": "Step {{n}} detailed illustration",
+      "close": "Close"
+    },
+    "sourceNames": {
+      "amazon": "Amazon",
+      "aliexpress": "AliExpress",
+      "ebay": "eBay",
+      "supplier": "Supplier"
+    },
     "toast": {
       "publishSuccess": "Project published",
       "publishFailed": "Publish failed",
@@ -272,7 +320,8 @@
       "deleteFailed": "Delete failed",
       "docGenerated": "Document generated",
       "docFailed": "Document generation failed"
-    }},
+    }
+  },
   "circuitsim": {
     "title": "Circuit Simulation",
     "loading": "Loading circuit simulation project...",

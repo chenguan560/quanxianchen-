@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { listProjects, deleteProject } from '../api';
 import type { ProjectsListResponse } from '../types';
+import BlueprintSVG from '../components/industrial/BlueprintSVG';
 
 /* ── Tiny helpers ──────────────────────────────────── */
 const PROJECT_TYPE_ICONS: Record<string, string> = {
@@ -269,7 +270,11 @@ export default function Projects() {
                     </svg>
                   </button>
                   <div className="project-card__icon">
-                    {getTypeIcon(project.currentVersionLabel)}
+                    {project.mechPreview && project.mechPreview.components.length > 0 ? (
+                      <BlueprintSVG components={project.mechPreview.components} enclosure={project.mechPreview.enclosure} thumbnail />
+                    ) : (
+                      getTypeIcon(project.currentVersionLabel)
+                    )}
                   </div>
                   <div className="project-card__body">
                     <h3 className="project-card__title">{project.title}</h3>

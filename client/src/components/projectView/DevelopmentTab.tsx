@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { HardwareProject } from '../../types';
 import CollapsibleSection from './CollapsibleSection';
+import { IconEmoji } from '../icons/IconEmoji';
 import WiringPanel from '../WiringPanel';
 import MechPanel from '../MechPanel';
 import PCBPanel from '../PCBPanel';
@@ -21,7 +22,7 @@ export default function DevelopmentTab({ project }: DevelopmentTabProps) {
   if (!hasWiring && !hasMech && !hasPCB && !hasInstructions) {
     return (
       <div className="tab-empty-state">
-        <div className="tab-empty-icon">⚡</div>
+        <div className="tab-empty-icon"><IconEmoji name="bolt" /></div>
         <p>{t('developmentTab.noData')}</p>
       </div>
     );

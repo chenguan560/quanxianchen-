@@ -2,28 +2,20 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../contexts/AuthContext';
+import { LightIcon, DarkIcon } from './icons';
+import { getInitialTheme, applyTheme, type Theme } from '../theme';
 
 const LANG_OPTIONS: { code: string; label: string }[] = [
   { code: 'zh-CN', label: '中文' },
   { code: 'en', label: 'English' },
+  { code: 'en-US', label: 'English (US)' },
   { code: 'ja', label: '日本語' },
   { code: 'ko', label: '한국어' },
 ];
 
-function getInitialTheme(): 'dark' | 'light' {
-  const saved = localStorage.getItem('hardwareforge-theme');
-  if (saved === 'dark' || saved === 'light') return saved;
-  return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-}
-
-function applyTheme(theme: 'dark' | 'light') {
-  document.documentElement.setAttribute('data-theme', theme);
-  localStorage.setItem('hardwareforge-theme', theme);
-}
-
 export default function Header() {
   const { t, i18n } = useTranslation();
-  const [theme, setTheme] = useState<'dark' | 'light'>(getInitialTheme);
+  const [theme, setTheme] = useState<Theme>(getInitialTheme);
   const { isAuthenticated, user, logout } = useAuth();
 
   useEffect(() => {
@@ -58,7 +50,7 @@ export default function Header() {
           title={theme === 'dark' ? t('header.switchToLight') : t('header.switchToDark')}
           aria-label={theme === 'dark' ? t('header.switchToLight') : t('header.switchToDark')}
         >
-          {theme === 'dark' ? '☀️' : '🌙'}
+          {theme === 'dark' ? <LightIcon size={18} /> : <DarkIcon size={18} />}
         </button>
         <select
           className="lang-select"

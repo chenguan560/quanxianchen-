@@ -3,6 +3,8 @@
 // 与 HardwareForge 主项目类型解耦，避免污染 shared/types.ts
 // ============================================================
 
+import { ChatSuggestion } from './types';
+
 /** 仿真项目 */
 export interface CircuitSimProject {
   id: string;
@@ -119,7 +121,7 @@ export interface CircuitSimModifyResponse {
   message: string;
   changes?: string[];
   project?: CircuitSimProject;
-  suggestions?: import('./types').ChatSuggestion[];
+  suggestions?: ChatSuggestion[];
 }
 
 export interface CircuitSimChatRequest {
@@ -130,5 +132,5 @@ export interface CircuitSimChatRequest {
 export interface CircuitSimChatResponse {
   success: boolean;
   reply: string;
-  suggestions?: import('./types').ChatSuggestion[];
+  suggestions?: ChatSuggestion[];
 }

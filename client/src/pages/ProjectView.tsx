@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { getProject, deleteProject, exportProject, updateProjectTitle } from '../api';
+import { getProject, deleteProject, exportProject, updateProjectTitle, publishProject, unpublishProject, enrichAlternativeImages } from '../api';
 import type { HardwareProject } from '../types';
 
 import EditableTitle from '../components/projectView/EditableTitle';
@@ -16,6 +16,9 @@ import FirmwareAndPCBPanel from '../components/FirmwareAndPCBPanel';
 import InstructionsPanel from '../components/InstructionsPanel';
 import PartPanel from '../components/PartPanel';
 import VersionSwitcher from '../components/VersionSwitcher';
+import ManufacturingDeployPanel from '../components/ManufacturingDeployPanel';
+import FirmwareDeployPanel from '../components/FirmwareDeployPanel';
+import DevOpsDeployPanel from '../components/DevOpsDeployPanel';
 
 export default function ProjectView() {
   const { t } = useTranslation();
@@ -26,16 +29,38 @@ export default function ProjectView() {
   const [error, setError] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [exporting, setExporting] = useState<'json' | 'html' | 'markdown' | 'pdf' | null>(null);
+  const [publishing, setPublishing] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+
+  // 静默补图：替代零件存在缺图时调用服务端补齐，成功后合并回 project 状态
+  // （补图是增强功能，失败不影响页面展示）
+  const enrichMissingImages = useCallback((p: HardwareProject) => {
+    const missing = p.part?.alternativeComponents?.some(g =>
+      g.alternatives.some(a => !a.imageUrl)
+    );
+    if (!id || !missing) return;
+    enrichAlternativeImages(id)
+      .then(res => {
+        if (res.success && res.alternativeComponents) {
+          setProject(prev =>
+            prev ? { ...prev, part: { ...prev.part, alternativeComponents: res.alternativeComponents ?? prev.part?.alternativeComponents ?? [] } } : prev
+          );
+        }
+      })
+      .catch(() => { /* 静默：补图失败不影响页面 */ });
+  }, [id]);
 
   useEffect(() => {
     if (!id) return;
     setLoading(true);
     getProject(id)
-      .then(setProject)
+      .then(data => {
+        setProject(data);
+        enrichMissingImages(data);
+      })
       .catch(err => setError(err.message))
       .finally(() => setLoading(false));
-  }, [id]);
+  }, [id, enrichMissingImages]);
 
   const handleDelete = async () => {
     if (!id) return;
@@ -53,11 +78,13 @@ export default function ProjectView() {
 
   const handleVersionSwitch = useCallback((updatedProject: HardwareProject) => {
     setProject(updatedProject);
-  }, []);
+    enrichMissingImages(updatedProject);
+  }, [enrichMissingImages]);
 
   const handleVersionCreated = useCallback((updatedProject: HardwareProject) => {
     setProject(updatedProject);
-  }, []);
+    enrichMissingImages(updatedProject);
+  }, [enrichMissingImages]);
 
   const handleTitleSave = useCallback(async (newTitle: string) => {
     if (!id || !project) return;
@@ -154,11 +181,35 @@ export default function ProjectView() {
               {exporting === 'pdf' ? '...' : t('project.exportPdf', '导出 PDF')}
             </button>
           </div>
+          <button
+            className="btn btn-secondary"
+            style={{ fontSize: '0.85em' }}
+            onClick={async () => {
+              if (!id || !project) return;
+              setPublishing(true);
+              try {
+                if (project.publish?.isPublished) {
+                  await unpublishProject(id);
+                  setProject({ ...project, publish: { ...(project.publish ?? { visibility: 'private', exportFormats: [] }), isPublished: false, publishedAt: project.publish?.publishedAt } });
+                } else {
+                  const result = await publishProject(id);
+                  setProject({ ...project, publish: { ...(project.publish ?? { visibility: 'private', exportFormats: [] }), isPublished: true, publishedAt: result.publishedAt } });
+                }
+              } catch (e: any) {
+                // ignore
+              } finally {
+                setPublishing(false);
+              }
+            }}
+            disabled={publishing}
+          >
+            {publishing ? '...' : project?.publish?.isPublished ? t('project.unpublish', '取消发布') : t('project.publish', '发布项目')}
+          </button>
           <Link to="/" className="btn btn-secondary btn-back">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="back-arrow-icon">
               <path d="M10.5 3.5L6 8l4.5 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            {t('project.back').replace('← ', '')}
+            Back
           </Link>
           <button
             className="btn btn-secondary"
@@ -209,6 +260,21 @@ export default function ProjectView() {
           part={project.part}
           bomItems={project.bom.items.map(i => ({ id: i.id, name: i.name }))}
         /></ErrorBoundary>
+      </div>
+
+      <div className="project-grid">
+          <ErrorBoundary fallbackTitle="制造部署">
+          <ManufacturingDeployPanel deploy={project.manufacturingDeploy} projectTitle={project.title} />
+        </ErrorBoundary>
+        <ErrorBoundary fallbackTitle="固件部署">
+          <FirmwareDeployPanel deploy={project.firmwareDeploy} projectTitle={project.title} />
+        </ErrorBoundary>
+      </div>
+
+      <div className="project-grid">
+        <ErrorBoundary fallbackTitle="DevOps 部署">
+          <DevOpsDeployPanel deploy={project.devOps} projectTitle={project.title} />
+        </ErrorBoundary>
       </div>
     </div>
   );

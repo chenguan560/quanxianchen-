@@ -7,10 +7,23 @@
     "settings": "설정",
     "languageSwitch": "언어 전환",
     "switchToLight": "라이트 모드로 전환",
-    "switchToDark": "다크 모드로 전환"
+    "switchToDark": "다크 모드로 전환",
+    "library": "라이브러리",
+    "newProject": "새 프로젝트"
+  },
+  "sidebar": {
+    "home": "홈",
+    "projects": "프로젝트",
+    "settings": "설정",
+    "recent": "최근 프로젝트"
   },
   "home": {
     "subtitle": "자연어로 하드웨어 프로젝트를 설명하면 AI가 BOM, 배선도, 3D 레이아웃, 조립 설명서를 포함한 완전한 사양서를 자동 생성합니다.",
+    "tagline": "AI로 하드웨어를 구축하세요",
+    "placeholder": "하드웨어 프로젝트를 설명하세요...",
+    "needIdea": "아이디어가 필요하신가요? 아래 예제를 시도해보세요",
+    "send": "생성",
+    "noProjects": "아직 프로젝트가 없습니다",
     "tryExample": "예제 시도하기：",
     "examples": [
       "Arduino, DHT22 및 LCD 디스플레이로 온습도 모니터링 시스템을 구축하고 SD 카드에 데이터 기록",
@@ -19,7 +32,9 @@
     ],
     "loading": "하드웨어 프로젝트를 생성하는 중... 10~30초 정도 소요될 수 있습니다.",
     "generateError": "프로젝트 생성에 실패했습니다. API 키를 확인하고 다시 시도하세요.",
-    "recentProjects": "최근 프로젝트"
+    "recentProjects": "최근 프로젝트",
+    "allProjects": "모든 프로젝트",
+    "libraryTab": "라이브러리"
   },
   "prompt": {
     "placeholder": "하드웨어 프로젝트를 설명하세요... 예: 'Arduino, DHT22 센서 및 LCD 디스플레이로 온습도 모니터링 시스템을 구축하고 SD 카드에 데이터 기록'",
@@ -57,7 +72,9 @@
   },
   "instructions": {
     "estimatedTime": "예상 시간",
-    "toolsNeeded": "필요한 도구"
+    "toolsNeeded": "필요한 도구",
+    "bom": "자재 명세서 (BOM)",
+    "pinout": "핀 배치도"
   },
   "part": {
     "noAlternatives": "대체 부품이 없습니다.",
@@ -153,10 +170,24 @@
     "versionDiff": "차이 비교",
     "versionCreated": "버전이 생성되었습니다",
     "versionSwitched": "{label}(으)로 전환됨",
-    "noDiff": "차이가 없습니다"
+    "noDiff": "차이가 없습니다",
+    "create": "생성",
+    "forkFrom": "포크",
+    "forkLabelPlaceholder": "새 분기 라벨",
+    "forkPromptPlaceholder": "포크 설명 (선택 사항)",
+    "forkSuccess": "{label}에서 포크했습니다",
+    "rollbackSuccess": "{label}(으)로 롤백했습니다",
+    "rollbackTo": "이 버전으로 롤백",
+    "snapshot": "스냅샷 생성",
+    "snapshotCreated": "스냅샷이 생성되었습니다",
+    "snapshotLabelPlaceholder": "스냅샷 라벨 (선택 사항)",
+    "versionNoDescription": "버전 {label}"
   },
   "common": {
     "back": "← 뒤로",
+    "delete": "삭제",
+    "confirm": "확인",
+    "cancel": "취소",
     "error": "오류"
   },
   "industrial": {
@@ -197,7 +228,19 @@
       "acceptFailed": "수락 실패: {{text}}"
     },
     "info": {
-      "regenerateImage": "이미지 재생성",
+      "cycleView": "보기 전환",
+      "cycleTheme": "테마 전환",
+      "viewModes": {
+        "isometric": "등각 투영",
+        "top": "위",
+        "front": "정면",
+        "side": "측면"
+      },
+      "themes": {
+        "blueprint": "청사진",
+        "modern": "모던",
+        "minimal": "미니멀"
+      },
       "blueprint": "청사진",
       "userDescription": "사용자 설명",
       "blueprintDescription": "청사진 설명",
@@ -210,7 +253,6 @@
       "total": "합계",
       "projectOverview": "프로젝트 개요",
       "dangerZone": "위험 구역: 이 프로젝트를 영구 삭제",
-      "viewPlan": "계획 보기",
       "deleteProject": "프로젝트 삭제"
     },
     "parts": {
@@ -252,7 +294,14 @@
       "progress": "{{current}} / {{total}}",
       "partDrawing": "부품 도면",
       "viewLarge": "크게 보기",
-      "pdfPage": "PDF 페이지: {{current}} / {{total}}"
+      "pdfPage": "PDF 페이지: {{current}} / {{total}}",
+      "dimensioned": "치수 기입 도면",
+      "toolsLabel": "필요한 도구: ",
+      "timeLabel": "예상 소요 시간: ",
+      "stepThumbAlt": "단계 {{n}} 다이어그램",
+      "stepLargeTitle": "단계 {{n}} 크게 보기",
+      "stepDetailedAlt": "단계 {{n}} 상세 다이어그램",
+      "close": "닫기"
     },
     "sourceNames": {
       "amazon": "Amazon",

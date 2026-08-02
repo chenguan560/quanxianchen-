@@ -1,6 +1,7 @@
+import React, { Suspense, type CSSProperties, type ReactNode, Component } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { OrbitControls, Text, Edges } from '@react-three/drei';
-import type { CSSProperties } from 'react';
+import { OrbitControls, Text, Edges, useTexture } from '@react-three/drei';
+import { proxyImage } from '../utils/imageProxy';
 
 // ----- types -----
 export interface MechViewComponent {
@@ -11,6 +12,7 @@ export interface MechViewComponent {
   depth: number;
   position: { x: number; y: number; z: number };
   color?: string;
+  imageUrl?: string;
 }
 
 interface MechViewEnclosure {
@@ -144,7 +146,15 @@ function CompBox({
   }
 
   // solid
-  const halfExtents: [number, number, number] = [comp.width / 2, comp.height / 2, comp.depth / 2];
+  if (comp.imageUrl) {
+    return <TextureSolidBox comp={comp} dim={dim} color={color} />;
+  }
+  return <SolidBox comp={comp} dim={dim} color={color} />;
+}
+
+/** 纯色 solid 盒子 */
+function SolidBox({ comp, dim, color }: { comp: MechViewComponent; dim: [number, number, number]; color: string }) {
+  const halfExtents: [number, number, number] = [dim[0] / 2, dim[1] / 2, dim[2] / 2];
   return (
     <group position={[comp.position.x, comp.position.y, comp.position.z]}>
       <mesh>
@@ -157,7 +167,37 @@ function CompBox({
           roughness={0.6}
         />
       </mesh>
-      {/* 边框 */}
+      <Edges color={color} lineWidth={1} />
+      <Text
+        position={[0, halfExtents[1] + 0.4, 0]}
+        fontSize={0.28}
+        color={color}
+        anchorX="center"
+        anchorY="middle"
+      >
+        {comp.name}
+      </Text>
+    </group>
+  );
+}
+
+/** 带纹理贴图的 solid 盒子 */
+function TextureSolidBox({ comp, dim, color }: { comp: MechViewComponent; dim: [number, number, number]; color: string }) {
+  const texture = useTexture(proxyImage(comp.imageUrl!));
+  const halfExtents: [number, number, number] = [dim[0] / 2, dim[1] / 2, dim[2] / 2];
+  return (
+    <group position={[comp.position.x, comp.position.y, comp.position.z]}>
+      <mesh>
+        <boxGeometry args={dim} />
+        <meshPhysicalMaterial
+          map={texture}
+          color={color}
+          transparent
+          opacity={0.85}
+          metalness={0.05}
+          roughness={0.8}
+        />
+      </mesh>
       <Edges color={color} lineWidth={1} />
       <Text
         position={[0, halfExtents[1] + 0.4, 0]}
@@ -191,6 +231,20 @@ function ViewGrid({ dark }: { dark: boolean }) {
 }
 
 // ============================================================
+// ErrorBoundary (catches Canvas / WebGL crashes)
+// ============================================================
+class CanvasErrorBoundary extends Component<{ children: ReactNode; fallback?: ReactNode }> {
+  state = { hasError: false };
+  static getDerivedStateFromError() { return { hasError: true }; }
+  render() {
+    if (this.state.hasError) {
+      return this.props.fallback ?? <div style={{ padding: 20, color: '#ef4444' }}>3D 渲染不可用，请检查浏览器 WebGL 支持。</div>;
+    }
+    return this.props.children;
+  }
+}
+
+// ============================================================
 // Main component
 // ============================================================
 export default function MechView3D({
@@ -205,31 +259,35 @@ export default function MechView3D({
   const hasEnclosure = enclosure !== null;
 
   return (
-    <div className={className} style={{ position: 'relative', width: '100%', height: '100%', ...style }}>
-      <Canvas
-        camera={{ position: [8, 6, 8], fov: 45 }}
-        dpr={[1, 2]}
-      >
-        <ambientLight intensity={0.5} />
-        <directionalLight position={[10, 10, 5]} intensity={0.8} />
-        <directionalLight position={[-10, -5, -5]} intensity={0.3} />
-        <color attach="background" args={[dark ? '#111827' : '#f1f5f9']} />
+    <CanvasErrorBoundary>
+      <div className={className} style={{ position: 'relative', width: '100%', height: '100%', ...style }}>
+        <Canvas
+          camera={{ position: [8, 6, 8], fov: 45 }}
+          dpr={[1, 2]}
+        >
+          <Suspense fallback={null}>
+            <ambientLight intensity={0.5} />
+            <directionalLight position={[10, 10, 5]} intensity={0.8} />
+            <directionalLight position={[-10, -5, -5]} intensity={0.3} />
+            <color attach="background" args={[dark ? '#111827' : '#f1f5f9']} />
 
-        {showGrid && <ViewGrid dark={dark} />}
+            {showGrid && <ViewGrid dark={dark} />}
 
-        {components.map((comp, idx) => (
-          <CompBox key={comp.id} comp={comp} idx={idx} variant={variant} />
-        ))}
+            {components.map((comp, idx) => (
+              <CompBox key={comp.id} comp={comp} idx={idx} variant={variant} />
+            ))}
 
-        {hasEnclosure && <EnclosureBox size={enclosure!} dark={dark} />}
+            {hasEnclosure && <EnclosureBox size={enclosure!} dark={dark} />}
 
-        <OrbitControls
-          enableDamping
-          dampingFactor={0.1}
-          minDistance={3}
-          maxDistance={30}
-        />
-      </Canvas>
-    </div>
+            <OrbitControls
+              enableDamping
+              dampingFactor={0.1}
+              minDistance={3}
+              maxDistance={30}
+            />
+          </Suspense>
+        </Canvas>
+      </div>
+    </CanvasErrorBoundary>
   );
 }

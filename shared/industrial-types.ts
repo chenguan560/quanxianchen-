@@ -3,6 +3,7 @@
 // 与 HardwareForge 主项目类型解耦，避免污染 shared/types.ts
 // ============================================================
 
+import { ChatSuggestion } from './types';
 /** 工业设计项目 */
 export interface IndustrialProject {
   id: string;
@@ -45,6 +46,8 @@ export interface IndustrialPart {
   datasheet?: string;
   sources?: string[];
   added?: boolean;
+  /** 零件图片 URL */
+  imageUrl?: string;
 }
 
 /** 成本汇总 */
@@ -56,23 +59,36 @@ export interface IndustrialCostSummary {
   grandTotal: number;
 }
 
+/** 布线组件 */
+export interface IndustrialWiringComponent {
+  id: string;
+  name: string;
+  type: string;
+  x: number;
+  y: number;
+}
+
 /** 布线连接 */
 export interface IndustrialWiring {
-  components: { id: string; name: string; type: string; x: number; y: number }[];
-  connections: { from: string; to: string; color: string }[];
+  components: IndustrialWiringComponent[];
+  connections: { from: string; to: string; color: string; type?: string }[];
+}
+
+/** 机械组件（3D 布局中的一个零件） */
+export interface IndustrialMechComponent {
+  id: string;
+  name: string;
+  width: number;
+  height: number;
+  depth: number;
+  position: { x: number; y: number; z: number };
+  color?: string;
+  imageUrl?: string;
 }
 
 /** 3D 机械布局（与 MechPanel 兼容） */
 export interface IndustrialMech {
-  components: {
-    id: string;
-    name: string;
-    width: number;
-    height: number;
-    depth: number;
-    position: { x: number; y: number; z: number };
-    color?: string;
-  }[];
+  components: IndustrialMechComponent[];
   enclosure: { width: number; height: number; depth: number } | null;
 }
 
@@ -83,6 +99,8 @@ export interface IndustrialInstruction {
   description: string;
   duration?: string;
   warnings?: string[];
+  /** 该步骤的示意图片 URL */
+  imageUrl?: string;
 }
 
 /** 导航标签类型 */
@@ -105,12 +123,13 @@ export interface ModificationResult {
   changes?: string[];
   project?: any;   // 更新后的完整项目数据（由调用方 map）
   newVersionCreated?: boolean;
-  suggestions?: import('./types').ChatSuggestion[];
+  suggestions?: ChatSuggestion[];
 }
 
 /** 聊天响应（服务端 → 客户端） */
 export interface ChatResponse {
   success: boolean;
   reply: string;
-  suggestions?: import('./types').ChatSuggestion[];
+  source?: 'ai' | 'template' | 'fallback';
+  suggestions?: ChatSuggestion[];
 }

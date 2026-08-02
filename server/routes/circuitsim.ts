@@ -13,7 +13,7 @@ import { generateLimiter } from '../middleware/rateLimiter.js';
 import { auditLog } from '../utils/audit-logger.js';
 import { circuitsimSchema, circuitsimChatSchema, circuitsimModifySchema } from '../validation/schemas.js';
 import { generateCircuitSim, chatCircuitSim, modifyCircuitSim } from '../services/circuitsim-ai.js';
-import type { CircuitSimProject } from '../../shared/circuitsim-types.js';
+import type { CircuitSimProject, SimAnalysis } from '../../shared/circuitsim-types.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(__dirname, '..', 'data');
@@ -152,7 +152,7 @@ router.post('/:id/chat', validate(circuitsimChatSchema), async (req: Request, re
       return res.status(404).json({ success: false, error: 'Project not found' });
     }
     const { message, messages } = req.body;
-    const reply = await chatCircuitSim(project, message, messages || []);
+    const { reply, suggestions } = await chatCircuitSim(project, message, messages || []);
 
     auditLog({
       timestamp: new Date().toISOString(),
@@ -163,7 +163,7 @@ router.post('/:id/chat', validate(circuitsimChatSchema), async (req: Request, re
       duration: Date.now() - startTime,
     });
 
-    res.json({ success: true, reply });
+    res.json({ success: true, reply, suggestions });
   } catch (error: any) {
     auditLog({
       timestamp: new Date().toISOString(),
@@ -211,6 +211,63 @@ router.post('/:id/modify', validate(circuitsimModifySchema), async (req: Request
     });
     console.error('[circuitsim] Modify error:', error);
     res.status(500).json({ success: false, error: error.message || 'Modify failed' });
+  }
+});
+
+// ============================================================
+// POST /:id/analyses — 执行指定类型的电路分析
+// ============================================================
+router.post('/:id/analyses', async (req: Request, res: Response) => {
+  const startTime = Date.now();
+  try {
+    const project = loadProject(req.params.id);
+    if (!project) {
+      return res.status(404).json({ success: false, error: 'Project not found' });
+    }
+
+    const { analysisType, params } = req.body;
+    if (!analysisType) {
+      return res.status(400).json({ success: false, error: 'analysisType is required' });
+    }
+
+    // 用 chat 模式模拟分析请求，给出 AI 分析结论
+    const { chatCircuitSim } = await import('../services/circuitsim-ai.js');
+    const analysisPrompt = `Perform ${analysisType} analysis on this circuit. Parameters: ${JSON.stringify(params || {})}`;
+    const { reply } = await chatCircuitSim(project, analysisPrompt, []);
+
+    // 持久化分析结果到项目
+    if (!project.analysis) project.analysis = [];
+    const simAnalysis: SimAnalysis = {
+      id: `analysis-${Date.now()}`,
+      type: analysisType === 'dc' ? 'dc' : analysisType === 'ac' ? 'ac' : analysisType === 'transient' ? 'transient' : 'custom',
+      label: `${analysisType} analysis`,
+      description: reply.substring(0, 200),
+      probes: (params?.probes as string[]) || [],
+      parameters: (params as Record<string, string | number>) || {},
+    };
+    project.analysis.push(simAnalysis);
+    saveProject(project);
+
+    auditLog({
+      timestamp: new Date().toISOString(),
+      action: 'CIRCUITSIM_ANALYSIS',
+      result: 'SUCCESS',
+      resourceId: project.id,
+      detail: `Analysis type: ${analysisType}`,
+      duration: Date.now() - startTime,
+    });
+
+    res.json({ success: true, analysis: simAnalysis });
+  } catch (error: any) {
+    auditLog({
+      timestamp: new Date().toISOString(),
+      action: 'CIRCUITSIM_ANALYSIS',
+      result: 'FAILURE',
+      detail: error.message,
+      duration: Date.now() - startTime,
+    });
+    console.error('[circuitsim] Analysis error:', error);
+    res.status(500).json({ success: false, error: error.message || 'Analysis failed' });
   }
 });
 

@@ -1,54 +1,31 @@
-import { Component, type ReactNode, type ErrorInfo } from 'react';
-import { withTranslation, type WithTranslation } from 'react-i18next';
+import { Component, type ReactNode } from 'react';
 
-interface Props {
-  children: ReactNode;
-  fallbackTitle?: string;
-}
+interface Props { children: ReactNode; fallback?: ReactNode; fallbackTitle?: string }
+interface State { hasError: boolean }
 
-interface State {
-  hasError: boolean;
-  error: Error | null;
-}
+export default class ErrorBoundary extends Component<Props, State> {
+  state: State = { hasError: false };
 
-class ErrorBoundary extends Component<Props & WithTranslation, State> {
-  constructor(props: Props & WithTranslation) {
-    super(props);
-    this.state = { hasError: false, error: null };
-  }
-
-  static getDerivedStateFromError(error: Error): State {
-    return { hasError: true, error };
-  }
-
-  componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error('[ErrorBoundary]', error, info.componentStack);
+  static getDerivedStateFromError(): State {
+    return { hasError: true };
   }
 
   render() {
-    const { t } = this.props;
     if (this.state.hasError) {
-      return (
-        <div className="panel">
-          <div className="panel-header">{this.props.fallbackTitle || t('errorBoundary.panelError')}</div>
-          <div className="panel-body">
-            <p style={{ color: 'var(--color-danger)', fontSize: '0.85rem' }}>
-              {t('errorBoundary.errorMessage')}
-            </p>
-            <button
-              className="btn btn-secondary"
-              style={{ marginTop: 12, padding: '6px 12px', fontSize: '0.8rem' }}
-              onClick={() => this.setState({ hasError: false, error: null })}
-            >
-              {t('errorBoundary.retry')}
-            </button>
-          </div>
+      const title = this.props.fallbackTitle ?? '组件加载失败，请刷新页面重试。';
+      return this.props.fallback ?? (
+        <div style={{
+          padding: '32px 20px',
+          color: '#b91c1c',
+          background: '#fef2f2',
+          borderRadius: 8,
+          textAlign: 'center',
+          fontSize: 14,
+        }}>
+          {title}
         </div>
       );
     }
-
     return this.props.children;
   }
 }
-
-export default withTranslation()(ErrorBoundary);

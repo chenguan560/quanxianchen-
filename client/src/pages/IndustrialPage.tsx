@@ -72,6 +72,7 @@ function mapToIndustrialProject(project: HardwareProject): IndustrialProject {
             return '供应商';
           })
         : ['速卖通', '亚马逊', 'eBay'],
+      imageUrl: item.imageUrl,
       added: true,
     })),
         costSummary: (() => {
@@ -98,18 +99,30 @@ function mapToIndustrialProject(project: HardwareProject): IndustrialProject {
         from: connection.from.split(':')[0],
         to: connection.to.split(':')[0],
         color: connection.color,
+        type: connection.type,
       })),
     },
     mech: {
-      components: project.mech.components.map((component) => ({
-        id: component.id,
-        name: component.name,
-        width: component.width,
-        height: component.height,
-        depth: component.depth,
-        position: component.position,
-        color: component.color,
-      })),
+      components: (() => {
+        const bomItems = project.bom?.items ?? [];
+        const bomMap = new Map<string, string>();
+        for (const item of bomItems) {
+          const key = item.name.toLowerCase().trim();
+          if (item.imageUrl && !bomMap.has(key)) {
+            bomMap.set(key, item.imageUrl);
+          }
+        }
+        return project.mech.components.map((component) => ({
+          id: component.id,
+          name: component.name,
+          width: component.width,
+          height: component.height,
+          depth: component.depth,
+          position: component.position,
+          color: component.color,
+          imageUrl: bomMap.get(component.name.toLowerCase().trim()),
+        }));
+      })(),
       enclosure: project.mech.enclosure ?? null,
     },
         instructions: project.instructions.steps.map((step) => ({
@@ -118,6 +131,7 @@ function mapToIndustrialProject(project: HardwareProject): IndustrialProject {
       description: step.description,
       duration: step.duration,
       warnings: step.warnings,
+      imageUrl: step.imageUrl,
     })),
     tools: project.instructions.tools,
     estimatedTime: project.instructions.estimatedTime,
@@ -261,7 +275,13 @@ export default function IndustrialPage() {
     if (!project) return null;
     switch (activeTab) {
       case 'info':
-        return <InfoTab project={project} onSaveTitle={handleSaveTitle} onDelete={handleDeleteClick} />;
+        return (
+          <InfoTab
+            project={project}
+            onSaveTitle={handleSaveTitle}
+            onDelete={handleDeleteClick}
+          />
+        );
       case 'wiring':
         return <WiringTab project={project} onEnrichWiring={handleEnrichWiring} />;
       case 'mech':
@@ -277,20 +297,47 @@ export default function IndustrialPage() {
 
   if (loading) {
     return (
-      <div className="industrial-loading">
-        <div className="spinner" />
-        <p>正在加载项目...</p>
+      <div className="industrial-theme">
+        <div className="ind-loading-skeleton">
+          <div className="ind-loading-skeleton-chat">
+            <div className="ind-skeleton ind-skeleton-bar ind-skeleton-bar--md" style={{ height: 24 }} />
+            <div className="ind-skeleton ind-skeleton-bar ind-skeleton-bar--lg" />
+            <div className="ind-skeleton ind-skeleton-block" />
+            <div className="ind-skeleton ind-skeleton-block" style={{ height: 80 }} />
+            <div className="ind-skeleton ind-skeleton-bar ind-skeleton-bar--full" />
+          </div>
+          <div className="ind-loading-skeleton-content">
+            <div className="ind-loading-skeleton-nav">
+              <div className="ind-skeleton ind-skeleton-bar ind-skeleton-bar--sm" style={{ height: 28 }} />
+              <div className="ind-skeleton ind-skeleton-bar ind-skeleton-bar--md" style={{ height: 28 }} />
+              <div className="ind-skeleton ind-skeleton-bar ind-skeleton-bar--lg" style={{ height: 28 }} />
+            </div>
+            <div className="ind-skeleton ind-skeleton-block" />
+            <div className="ind-skeleton-row">
+              <div className="ind-skeleton ind-skeleton-block" style={{ flex: 1, height: 200 }} />
+              <div className="ind-skeleton ind-skeleton-block" style={{ flex: 1, height: 200 }} />
+            </div>
+            <div className="ind-skeleton ind-skeleton-block" style={{ height: 60 }} />
+          </div>
+        </div>
       </div>
     );
   }
 
   if (error || !project) {
     return (
-      <div className="industrial-loading">
-        <div className="error-message">{error || '项目不存在'}</div>
-        <button className="btn btn-primary" onClick={() => navigate('/')}>
-          返回首页
-        </button>
+      <div className="industrial-theme">
+        <div className="ind-error-state">
+          <div className="error-icon">⚠️</div>
+          <div className="error-title">{t('industrial.error.loadFailed', '加载失败')}</div>
+          <div className="error-detail">{error || t('industrial.error.notFound', '项目不存在或已被删除')}</div>
+          <button className="btn-ind" onClick={() => navigate('/')}>
+            {t('industrial.error.backHome', '返回首页')}
+          </button>
+          <button className="btn-ind" onClick={loadProject} style={{ marginLeft: 8 }}>
+            {t('industrial.error.retry', '重试')}
+          </button>
+        </div>
       </div>
     );
   }
@@ -350,6 +397,7 @@ export default function IndustrialPage() {
         onConfirm={handleDelete}
         onCancel={handleDeleteCancel}
         />
+
     </>
   );
 }

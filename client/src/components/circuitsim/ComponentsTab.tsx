@@ -4,6 +4,7 @@
 
 import { useTranslation } from 'react-i18next';
 import type { SimComponent } from '../../types';
+import { IconEmoji } from '../icons/IconEmoji';
 
 interface ComponentsTabProps {
   components: SimComponent[];
@@ -30,7 +31,7 @@ export default function ComponentsTab({ components }: ComponentsTabProps) {
     return (
       <div className="circuitsim-tab-content components-tab">
         <div className="empty-state">
-          <div className="empty-icon">📦</div>
+          <div className="empty-icon"><IconEmoji name="package" /></div>
           <h3>{t('circuitsim.components.noComponents', '暂无元件')}</h3>
           <p>{t('circuitsim.components.noComponentsHint', '请通过聊天或手动添加电路元件。')}</p>
         </div>
@@ -51,6 +52,10 @@ export default function ComponentsTab({ components }: ComponentsTabProps) {
               <th>{t('circuitsim.components.ref', '参考编号')}</th>
               <th>{t('circuitsim.components.type', '类型')}</th>
               <th>{t('circuitsim.components.value', '参数')}</th>
+              <th>{t('circuitsim.components.quantity', '数量')}</th>
+              <th>{t('circuitsim.components.package', '封装')}</th>
+              <th>{t('circuitsim.components.datasheet', '数据手册')}</th>
+              <th>{t('circuitsim.components.price', '价格')}</th>
               <th>{t('circuitsim.components.description', '描述')}</th>
             </tr>
           </thead>
@@ -64,6 +69,20 @@ export default function ComponentsTab({ components }: ComponentsTabProps) {
                   </span>
                 </td>
                 <td className="value-cell">{comp.value || '-'}</td>
+                <td className="quantity-cell">{comp.quantity ?? '-'}</td>
+                <td className="package-cell">{comp.package || '-'}</td>
+                <td className="datasheet-cell">
+                  {comp.datasheet ? (
+                    <a href={comp.datasheet} target="_blank" rel="noopener noreferrer">
+                      {t('circuitsim.components.datasheetLink', 'Datasheet')}
+                    </a>
+                  ) : (
+                    '-'
+                  )}
+                </td>
+                <td className="price-cell">
+                  {comp.price != null ? `$${comp.price.toFixed(2)}` : '-'}
+                </td>
                 <td>{comp.description || '-'}</td>
               </tr>
             ))}

@@ -125,7 +125,7 @@ router.post('/:id/modify', generateLimiter, validate(modifySchema), async (req: 
 
     // 尝试调用 AI modifyProject
     try {
-      modifiedData = await ai.modifyProject(currentData, message, 120000, mode as string | undefined);
+      modifiedData = await ai.modifyProject(currentData, message, 120000, mode as string | undefined) as typeof currentData | null;
     } catch (err: any) {
       console.log('[versions] AI modify failed, falling back to rules engine:', err.message);
     }

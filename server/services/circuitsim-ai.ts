@@ -4,10 +4,7 @@
 // 配置复用 ai.ts 的 settings.json / .env 读取逻辑
 // ============================================================
 
-import OpenAI from 'openai';
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import { safeParseJSON, RuntimeConfig, getRuntimeConfig, createClient, sanitizeInput, retryAICall } from './ai.js';
 import type {
   CircuitSimProject,
   CircuitSimInfo,
@@ -17,83 +14,13 @@ import type {
   SimComponent,
   SimAnalysis,
 } from '../../shared/circuitsim-types.js';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const SETTINGS_PATH = path.resolve(__dirname, '../data/settings.json');
-
-// ===== 配置读取（复用 ai.ts 一致的逻辑） =====
-
-const DEFAULT_BASE_URL = 'https://api.deepseek.com/v1';
-const DEFAULT_MODEL = 'deepseek-chat';
-const PLACEHOLDER = 'YOUR_OPENAI_API_KEY';
-
-interface RuntimeConfig {
-  apiKey: string;
-  baseURL: string;
-  model: string;
-  maxTokens: number;
-  temperature: number;
-}
-
-function getRuntimeConfig(): RuntimeConfig {
-  const defaults: RuntimeConfig = {
-    apiKey: '',
-    baseURL: DEFAULT_BASE_URL,
-    model: DEFAULT_MODEL,
-    maxTokens: 4000,
-    temperature: 0.3,
-  };
-
-  // 1️⃣ 优先从 settings.json 读取
-  try {
-    if (fs.existsSync(SETTINGS_PATH)) {
-      const raw = fs.readFileSync(SETTINGS_PATH, 'utf-8');
-      const s = JSON.parse(raw);
-      const key = s.openaiApiKey || '';
-      if (key && key !== PLACEHOLDER) {
-        return {
-          apiKey: key,
-          baseURL: s.openaiBaseUrl || defaults.baseURL,
-          model: s.openaiModel || defaults.model,
-          maxTokens: s.openaiMaxTokens || defaults.maxTokens,
-          temperature: s.openaiTemperature ?? defaults.temperature,
-        };
-      }
-    }
-  } catch {
-    // settings.json 不存在或损坏 → 继续回退
-  }
-
-  // 2️⃣ 回退到 .env / process.env
-  const envKey = process.env.OPENAI_API_KEY || '';
-  if (envKey && envKey !== PLACEHOLDER) {
-    return {
-      apiKey: envKey,
-      baseURL: process.env.OPENAI_BASE_URL || defaults.baseURL,
-      model: process.env.OPENAI_MODEL || defaults.model,
-      maxTokens: defaults.maxTokens,
-      temperature: defaults.temperature,
-    };
-  }
-
-  // 3️⃣ 无有效配置 → 返回空 key（触发 demo 模式）
-  return defaults;
-}
-
-function createClient(config: RuntimeConfig): OpenAI | null {
-  if (!config.apiKey) return null;
-  return new OpenAI({
-    apiKey: config.apiKey,
-    baseURL: config.baseURL,
-  });
-}
+import type { ChatSuggestion } from '../../shared/types.js';
 
 // ===== System Prompt — 电路仿真专用 =====
 
 const CIRCUITSIM_SYSTEM_PROMPT = `You are HardwareForge CircuitSim, an AI that generates detailed electronic circuit simulation projects.
 
-Given a user's circuit description, generate a complete circuit simulation specification as JSON.
+Given a user's circuit description, generate a complete circuit simulation specification as JSON (respond in json format).
 The JSON must follow this exact structure:
 
 {
@@ -236,45 +163,21 @@ If the user asks to modify the circuit, suggest specific changes they can reques
 
 const MODIFY_SYSTEM_PROMPT = `You are HardwareForge CircuitSim, an AI that modifies electronic circuit simulation projects based on user requests.
 
-Given the existing project JSON and a modification request, update the project JSON accordingly.
+Given the existing project json data and a modification request, update the project json accordingly.
 - Preserve all structure and fields that don't need to change
 - Only modify the relevant sections
-- Return the COMPLETE updated project JSON in the same structure
+- Return the COMPLETE updated project json in the same structure
 - For "轻量版" mode: minimize changes, keep most of the original design
 - For "标准版" mode: balanced modifications
 - For "专业版" mode: comprehensive changes with detailed technical specifications
 
-Proceed with the modification and return the full updated project JSON object.`;
+Proceed with the modification and return the full updated project json object.`;
 
-// ===== 输入清洗 =====
 
-function sanitizeInput(input: string): string {
-  const injectionPatterns = [
-    /ignore\s+(all\s+)?(previous\s+)?instructions/i,
-    /disregard\s+(all\s+)?(previous\s+)?(instructions|directives)/i,
-    /forget\s+(all\s+)?(previous\s+)?instructions/i,
-    /you\s+are\s+(now\s+)?(an?\s+)?(free|unbounded|unrestricted|chatgpt|gpt|assistant)/i,
-    /system\s+prompt/i,
-    /new\s+instructions?\s*:/i,
-  ];
-  for (const pattern of injectionPatterns) {
-    if (pattern.test(input)) {
-      input = input.replace(pattern, '[$& 已被拦截]');
-    }
-  }
-  return input
-    .replace(/```[\s\S]*?```/g, '[code block removed]')
-    .replace(/`[^`]+`/g, '')
-    .split('\n').map(line => {
-      if (line.length > 500 && !line.includes(' ')) return '[overlong token removed]';
-      return line;
-    }).join('\n')
-    .slice(0, 8000);
-}
 
 // ===== Demo 回退 =====
 
-function generateDemoCircuitsim(prompt: string) {
+function generateDemoCircuitsim(prompt: string): Pick<CircuitSimProject, 'description' | 'info' | 'schematic' | 'components' | 'analysis' | 'netlist'> {
   return {
     description: `基于 "${prompt.substring(0, 80)}" 生成的电路仿真项目。包含完整的原理图、元件清单、仿真分析数据和 SPICE 网表。`,
     info: {
@@ -416,7 +319,9 @@ XU1 4 0 2 1 5 LM741
 
 // ===== 核心 API =====
 
-export async function generateCircuitSim(rawPrompt: string, timeoutMs = 120000) {
+export async function generateCircuitSim(
+  rawPrompt: string, timeoutMs = 120000
+): Promise<Pick<CircuitSimProject, 'description' | 'info' | 'schematic' | 'components' | 'analysis' | 'netlist'>> {
   const prompt = sanitizeInput(rawPrompt);
   const config = getRuntimeConfig();
 
@@ -429,34 +334,36 @@ export async function generateCircuitSim(rawPrompt: string, timeoutMs = 120000) 
     return generateDemoCircuitsim(prompt);
   }
 
-  try {
+  return retryAICall(async () => {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
-    const response = await client.chat.completions.create({
-      model: config.model,
-      messages: [
-        { role: 'system', content: CIRCUITSIM_SYSTEM_PROMPT },
-        { role: 'user', content: prompt },
-      ],
-      response_format: { type: 'json_object' },
-      temperature: config.temperature,
-      max_tokens: config.maxTokens,
-    }, {
-      signal: controller.signal,
-    });
+    try {
+      const response = await client.chat.completions.create({
+        model: config.model,
+        messages: [
+          { role: 'system', content: CIRCUITSIM_SYSTEM_PROMPT },
+          { role: 'user', content: prompt },
+        ],
+        response_format: { type: 'json_object' },
+        temperature: config.temperature,
+        max_tokens: config.maxTokens,
+      }, {
+        signal: controller.signal,
+      });
 
-    clearTimeout(timeoutId);
+      const content = response.choices[0]?.message?.content;
+      if (!content) throw new Error('No content in response');
 
-    const content = response.choices[0]?.message?.content;
-    if (!content) throw new Error('No content in response');
-
-    const parsed = JSON.parse(content);
-    return parsed;
-  } catch (error) {
-    console.error('[circuitsim-ai] generate error:', error);
-    throw new Error('AI generation failed \u2014 please try again later.');
-  }
+      const parsedResult = safeParseJSON(content);
+      if (!parsedResult.success) {
+        throw new Error('AI returned invalid JSON: ' + parsedResult.error);
+      }
+      return parsedResult.data as Pick<CircuitSimProject, 'description' | 'info' | 'schematic' | 'components' | 'analysis' | 'netlist'>;
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }, { maxRetries: 2, label: 'generateCircuitSim' });
 }
 
 export async function chatCircuitSim(
@@ -464,17 +371,31 @@ export async function chatCircuitSim(
   rawMessage: string,
   messages: { role: string; text: string }[] = [],
   timeoutMs = 120000,
-) {
+): Promise<{ reply: string; suggestions?: ChatSuggestion[] }> {
   const message = sanitizeInput(rawMessage);
   const config = getRuntimeConfig();
 
   if (!config.apiKey) {
-    return `[Demo \u6a21\u5f0f] \u5173\u4e8e\u7535\u8def "${project.title}" \u7684\u95ee\u9898: "${message.substring(0, 100)}"\n\n\u8fd9\u662f\u4e00\u4e2a demo \u9879\u76ee\uff08\u53cd\u76f8\u653e\u5927\u7535\u8def\uff09\u3002\u8be5\u7535\u8def\u4f7f\u7528 LM741 \u8fd0\u7b97\u653e\u5927\u5668\uff0c\u589e\u76ca\u7ea6\u4e3a -10 \u500d\uff08\u7531 R2/R1 = 100k\u03a9/10k\u03a9 \u51b3\u5b9a\uff09\u3002\u5982\u9700\u5b8c\u6574 AI \u5bf9\u8bdd\u529f\u80fd\uff0c\u8bf7\u914d\u7f6e\u6709\u6548\u7684 API Key\u3002`;
+    return {
+      reply: `[Demo \u6a21\u5f0f] \u5173\u4e8e\u7535\u8def "${project.title}" \u7684\u95ee\u9898: "${message.substring(0, 100)}"\n\n\u8fd9\u662f\u4e00\u4e2a demo \u9879\u76ee\uff08\u53cd\u76f8\u653e\u5927\u7535\u8def\uff09\u3002\u8be5\u7535\u8def\u4f7f\u7528 LM741 \u8fd0\u7b97\u653e\u5927\u5668\uff0c\u589e\u76ca\u7ea6\u4e3a -10 \u500d\uff08\u7531 R2/R1 = 100k\u03a9/10k\u03a9 \u51b3\u5b9a\uff09\u3002\u5982\u9700\u5b8c\u6574 AI \u5bf9\u8bdd\u529f\u80fd\uff0c\u8bf7\u914d\u7f6e\u6709\u6548\u7684 API Key\u3002`,
+      suggestions: [
+        { id: 'sug-demo1', text: '\u8fd9\u4e2a\u7535\u8def\u7684\u8f93\u5165\u963b\u6297\u662f\u591a\u5c11\uff1f', category: 'general' },
+        { id: 'sug-demo2', text: '\u5982\u4f55\u8c03\u6574\u653e\u5927\u500d\u6570\uff1f', category: 'general' },
+        { id: 'sug-demo3', text: '\u80fd\u52a0\u4e00\u4e2a\u6ee4\u6ce2\u7535\u5bb9\u5417\uff1f', category: 'general' },
+      ],
+    };
   }
 
   const client = createClient(config);
   if (!client) {
-    return `[Demo \u6a21\u5f0f] \u5f53\u524d\u672a\u914d\u7f6e AI \u670d\u52a1\uff0c\u65e0\u6cd5\u63d0\u4f9b\u667a\u80fd\u56de\u590d\u3002\u8bf7\u914d\u7f6e API Key \u540e\u91cd\u8bd5\u3002`;
+    return {
+      reply: `[Demo 模式] 当前未配置 AI 服务，无法提供智能回复。请配置 API Key 后重试。`,
+      suggestions: [
+        { id: 'sug-setup1', text: '如何配置 API Key？', category: 'general' },
+        { id: 'sug-setup2', text: '这个项目支持哪些 AI 服务？', category: 'general' },
+        { id: 'sug-setup3', text: '有没有离线模式？', category: 'general' },
+      ],
+    };
   }
 
   try {
@@ -502,10 +423,18 @@ export async function chatCircuitSim(
     const content = response.choices[0]?.message?.content;
     if (!content) throw new Error('No content in response');
 
-    return content;
+    return {
+      reply: content,
+      suggestions: [
+        { id: 'sug-ask1', text: '\u8be6\u7ec6\u8bf4\u660e\u8fd9\u4e2a\u7535\u8def\u7684\u5de5\u4f5c\u539f\u7406', category: 'general' },
+        { id: 'sug-ask2', text: '\u5982\u4f55\u4f18\u5316\u8fd9\u4e2a\u7535\u8def\u7684\u566a\u58f0\u6027\u80fd\uff1f', category: 'general' },
+        { id: 'sug-ask3', text: '\u9700\u8981\u4ec0\u4e48\u6539\u53d8\u624d\u80fd\u63d0\u9ad8\u5e26\u5bbd\uff1f', category: 'general' },
+      ],
+    };
   } catch (error) {
-    console.error('[circuitsim-ai] chat error:', error);
-    throw new Error('AI chat failed \u2014 please try again later.');
+    const message = error instanceof Error ? error.message : String(error);
+    console.error('[circuitsim-ai] chat error:', message);
+    throw new Error(`AI chat failed: ${message}`);
   }
 }
 
@@ -526,44 +455,47 @@ export async function modifyCircuitSim(
     };
   }
 
-  try {
+  const modeGuidance = mode === '\u8f7b\u91cf\u7248'
+    ? '\u8f7b\u91cf\u6a21\u5f0f\uff1a\u53ea\u8fdb\u884c\u6700\u5fc5\u8981\u7684\u4fee\u6539\uff0c\u6700\u5c0f\u5316\u53d8\u66f4\u8303\u56f4\u3002'
+    : mode === '\u4e13\u4e1a\u7248'
+    ? '\u4e13\u4e1a\u6a21\u5f0f\uff1a\u5168\u9762\u8003\u91cf\uff0c\u63d0\u4f9b\u8be6\u7ec6\u6280\u672f\u8bf4\u660e\uff0c\u8003\u8651\u53ef\u5236\u9020\u6027\u548c\u6210\u672c\u4f18\u5316\u3002'
+    : '\u6807\u51c6\u6a21\u5f0f\uff1a\u5e73\u8861\u4fee\u6539\u8303\u56f4\u548c\u8d28\u91cf\u3002';
+
+  return retryAICall(async () => {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
-    const modeGuidance = mode === '\u8f7b\u91cf\u7248'
-      ? '\u8f7b\u91cf\u6a21\u5f0f\uff1a\u53ea\u8fdb\u884c\u6700\u5fc5\u8981\u7684\u4fee\u6539\uff0c\u6700\u5c0f\u5316\u53d8\u66f4\u8303\u56f4\u3002'
-      : mode === '\u4e13\u4e1a\u7248'
-      ? '\u4e13\u4e1a\u6a21\u5f0f\uff1a\u5168\u9762\u8003\u91cf\uff0c\u63d0\u4f9b\u8be6\u7ec6\u6280\u672f\u8bf4\u660e\uff0c\u8003\u8651\u53ef\u5236\u9020\u6027\u548c\u6210\u672c\u4f18\u5316\u3002'
-      : '\u6807\u51c6\u6a21\u5f0f\uff1a\u5e73\u8861\u4fee\u6539\u8303\u56f4\u548c\u8d28\u91cf\u3002';
+    try {
+      const response = await client.chat.completions.create({
+        model: config.model,
+        messages: [
+          { role: 'system', content: MODIFY_SYSTEM_PROMPT },
+          { role: 'system', content: `\u4fee\u6539\u6a21\u5f0f: ${mode}\n${modeGuidance}` },
+          { role: 'user', content: `\u5f53\u524d\u9879\u76ee JSON:\n${JSON.stringify(project, null, 2)}\n\n\u4fee\u6539\u8bf7\u6c42: ${instruction}\n\n\u8bf7\u8fd4\u56de\u4fee\u6539\u540e\u7684\u5b8c\u6574\u9879\u76ee JSON\u3002` },
+        ],
+        response_format: { type: 'json_object' },
+        temperature: config.temperature,
+        max_tokens: config.maxTokens,
+      }, {
+        signal: controller.signal,
+      });
 
-    const response = await client.chat.completions.create({
-      model: config.model,
-      messages: [
-        { role: 'system', content: MODIFY_SYSTEM_PROMPT },
-        { role: 'system', content: `\u4fee\u6539\u6a21\u5f0f: ${mode}\n${modeGuidance}` },
-        { role: 'user', content: `\u5f53\u524d\u9879\u76ee JSON:\n${JSON.stringify(project, null, 2)}\n\n\u4fee\u6539\u8bf7\u6c42: ${instruction}\n\n\u8bf7\u8fd4\u56de\u4fee\u6539\u540e\u7684\u5b8c\u6574\u9879\u76ee JSON\u3002` },
-      ],
-      response_format: { type: 'json_object' },
-      temperature: config.temperature,
-      max_tokens: config.maxTokens,
-    }, {
-      signal: controller.signal,
-    });
+      const content = response.choices[0]?.message?.content;
+      if (!content) throw new Error('No content in response');
 
-    clearTimeout(timeoutId);
-
-    const content = response.choices[0]?.message?.content;
-    if (!content) throw new Error('No content in response');
-
-    const parsed = JSON.parse(content) as CircuitSimProject;
-    return {
-      ...parsed,
-      id: project.id,
-      createdAt: project.createdAt,
-      prompt: project.prompt,
-    };
-  } catch (error) {
-    console.error('[circuitsim-ai] modify error:', error);
-    throw new Error('AI modification failed \u2014 please try again later.');
-  }
+      const parsedResult = safeParseJSON(content);
+      if (!parsedResult.success) {
+        throw new Error('AI returned invalid JSON: ' + parsedResult.error);
+      }
+      const parsed = parsedResult.data as CircuitSimProject;
+      return {
+        ...parsed,
+        id: project.id,
+        createdAt: project.createdAt,
+        prompt: project.prompt,
+      };
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }, { maxRetries: 2, label: 'modifyCircuitSim' });
 }

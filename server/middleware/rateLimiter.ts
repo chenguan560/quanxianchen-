@@ -4,10 +4,10 @@
 
 import rateLimit from 'express-rate-limit';
 
-/** 全局通用限流：100 req / 15 min per IP */
+/** 全局通用限流：300 req / 15 min per IP */
 export const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 100,
+  max: 300,
   standardHeaders: true,
   legacyHeaders: false,
   message: { success: false, error: '请求过于频繁，请稍后再试' },

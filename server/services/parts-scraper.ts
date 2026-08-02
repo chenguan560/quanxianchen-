@@ -1,14 +1,18 @@
 // ============================================================
 // 多平台零部件数据爬取服务
-// 支持 Amazon + 中国电商平台（百事通/淘宝/1688 等）
+// 支持 Amazon + eBay（经 crawler/crawler-adapter.ts Spider 适配层）
+// + 中国电商平台（百事通/淘宝/1688 等）
 // 策略：先尝试实时爬取 → 失败降级到本地兜底数据
 // ============================================================
 
 import * as cheerio from 'cheerio';
 import type { PartSource, PartSearchResponse } from '../../shared/types.js';
+import { scrapeHtml } from './firecrawl.js';
+import { inferCategory, searchPartsWithCrawler } from './crawler/crawler-adapter.js';
 
 // ============================================================
-// 通用爬取配置
+// 通用爬取配置（仅供中国电商平台模拟真实用户请求；
+// Amazon/eBay 抓取已迁移至 crawler/crawler-adapter.ts 的 Spider 适配层）
 // ============================================================
 
 const USER_AGENTS = [
@@ -28,120 +32,46 @@ function randomDelay(): Promise<void> {
 }
 
 // ============================================================
-// Amazon 零部件搜索
-// ============================================================
-
-async function scrapeAmazon(q: string, limit = 20): Promise<PartSource[]> {
-  const searchUrl = `https://www.amazon.com/s?k=${encodeURIComponent(q)}&ref=nb_sb_noss`;
-
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10000);
-
-  try {
-    const res = await fetch(searchUrl, {
-      signal: controller.signal,
-      headers: {
-        'User-Agent': randomUA(),
-        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
-        'Accept-Language': 'en-US,en;q=0.5',
-        'Accept-Encoding': 'gzip, deflate, br',
-        'Upgrade-Insecure-Requests': '1',
-        'Sec-Fetch-Dest': 'document',
-        'Sec-Fetch-Mode': 'navigate',
-        'Sec-Fetch-Site': 'none',
-      },
-    });
-
-    if (!res.ok) throw new Error(`Amazon returned status ${res.status}`);
-
-    const html = await res.text();
-    const $ = cheerio.load(html);
-    const results: PartSource[] = [];
-
-    const items = $('[data-component-type="s-search-result"]').slice(0, limit);
-    const fallbackItems = items.length === 0
-      ? $('.s-result-item').slice(0, limit)
-      : items;
-
-    fallbackItems.each((_, el) => {
-      const $el = $(el);
-
-      // Title
-      const titleEl = $el.find('h2 a span, h2 span');
-      const title = titleEl.first().text().trim();
-      if (!title) return;
-
-      // URL
-      const href = $el.find('h2 a').attr('href') || '';
-      const url = href.startsWith('http') ? href : `https://www.amazon.com${href}`;
-
-      // Price
-      const wholePrice = $el.find('.a-price-whole').first().text().replace(/[^0-9.]/g, '');
-      const fractionPrice = $el.find('.a-price-fraction').first().text().replace(/[^0-9]/g, '');
-      const price = parseFloat(wholePrice) + (fractionPrice ? parseFloat(fractionPrice) / 100 : 0);
-
-      // Image
-      const imgUrl = $el.find('img.s-image').first().attr('src') || undefined;
-
-      // Rating
-      const ratingText = $el.find('span[aria-label*="stars"]').attr('aria-label') || '';
-      const rating = parseFloat(ratingText.match(/[\d.]+/)?.[0] || '0');
-
-      // Reviews
-      const reviewText = $el.find('span[aria-label*="ratings"], span[aria-label*="stars"] + span').text();
-      const reviewCount = parseInt(reviewText.replace(/[^0-9]/g, ''), 10) || undefined;
-
-      // Stock
-      const stockText = $el.text().toLowerCase();
-      const inStock = !stockText.includes('currently unavailable') && !stockText.includes('out of stock');
-
-      // Brand
-      const brand = $el.find('[data-testid="brand"]').first().text().trim() || undefined;
-
-      // ASIN
-      const asin = $el.attr('data-asin') || undefined;
-
-      // Category inference
-      const category = inferCategory(title, q);
-
-      // Specs
-      const specs: Record<string, string> = {};
-      const bulletPoints = $el.find('.a-expander-content li, .a-unordered-list li').text().trim();
-      if (bulletPoints) {
-        specs['features'] = bulletPoints.substring(0, 200);
-      }
-
-      results.push({
-        platform: 'amazon',
-        title,
-        price: isNaN(price) ? 0 : price,
-        currency: 'USD',
-        url,
-        imageUrl: imgUrl,
-        rating: rating > 0 ? rating : undefined,
-        reviewCount,
-        inStock,
-        category,
-        brand,
-        sku: asin,
-        specs: Object.keys(specs).length > 0 ? specs : undefined,
-        updatedAt: new Date().toISOString(),
-      });
-    });
-
-    return results;
-  } catch (err: any) {
-    if (err.name === 'AbortError') throw new Error('Amazon search timed out');
-    throw err;
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
-// ============================================================
 // 中国电商平台零部件搜索（淘宝/1688/百事通通用解析）
 // 由于反爬严格，主要提供兜底数据 + 模拟真实用户请求
 // ============================================================
+
+/**
+ * 用 cheerio 解析中国电商平台搜索结果页 HTML（firecrawl 与裸 fetch 共用）
+ */
+function parseChinaResults($: cheerio.CheerioAPI, platform: string, q: string): PartSource[] {
+  const results: PartSource[] = [];
+
+  // 尝试多种通用选择器
+  const items = $('.item, .product-item, .offer-card, .card, .search-result-item').slice(0, 10);
+  items.each((_, el) => {
+    const $el = $(el);
+    const title = $el.find('.title, .name, .product-title, h3, a').first().text().trim();
+    if (!title || title.length < 3) return;
+
+    const link = $el.find('a').first().attr('href') || '';
+    const fullUrl = link.startsWith('http') ? link : `https://${link}`;
+
+    const priceText = $el.find('.price, .product-price, .s-price').first().text().replace(/[^0-9.]/g, '');
+    const price = parseFloat(priceText) || 0;
+
+    const img = $el.find('img').first().attr('src') || $el.find('img').first().attr('data-src') || undefined;
+
+    results.push({
+      platform: platform as PartSource['platform'],
+      title,
+      price,
+      currency: 'CNY',
+      url: fullUrl,
+      imageUrl: img ? (img.startsWith('//') ? 'https:' + img : img.startsWith('http') ? img : undefined) : undefined,
+      inStock: true,
+      category: inferCategory(title, q),
+      updatedAt: new Date().toISOString(),
+    });
+  });
+
+  return results;
+}
 
 async function scrapeChinaPlatform(q: string, platform: string, _limit = 20): Promise<PartSource[]> {
   // 由于中国主流电商平台（淘宝/1688/京东）反爬非常严格，
@@ -156,6 +86,14 @@ async function scrapeChinaPlatform(q: string, platform: string, _limit = 20): Pr
   };
 
   const searchUrl = platformUrls[platform] || platformUrls.taobao;
+
+  // Firecrawl 优先：taobao/1688 反爬严格，firecrawl 失败时返回 null 走原裸 fetch 降级路径。
+  // scrapeHtml 内部自带 FIRECRAWL_TIMEOUT_MS 兜底。
+  const fcHtml = await scrapeHtml(searchUrl);
+  if (fcHtml !== null) {
+    return parseChinaResults(cheerio.load(fcHtml), platform, q);
+  }
+
   let liveResults: PartSource[] = [];
 
   // 尝试实时抓取（使用更友好的UA和延迟）
@@ -177,35 +115,7 @@ async function scrapeChinaPlatform(q: string, platform: string, _limit = 20): Pr
 
     if (res.ok) {
       const html = await res.text();
-      const $ = cheerio.load(html);
-
-      // 尝试多种通用选择器
-      const items = $('.item, .product-item, .offer-card, .card, .search-result-item').slice(0, 10);
-      items.each((_, el) => {
-        const $el = $(el);
-        const title = $el.find('.title, .name, .product-title, h3, a').first().text().trim();
-        if (!title || title.length < 3) return;
-
-        const link = $el.find('a').first().attr('href') || '';
-        const fullUrl = link.startsWith('http') ? link : `https://${link}`;
-
-        const priceText = $el.find('.price, .product-price, .s-price').first().text().replace(/[^0-9.]/g, '');
-        const price = parseFloat(priceText) || 0;
-
-        const img = $el.find('img').first().attr('src') || $el.find('img').first().attr('data-src') || undefined;
-
-        liveResults.push({
-          platform: platform as PartSource['platform'],
-          title,
-          price,
-          currency: 'CNY',
-          url: fullUrl,
-          imageUrl: img ? (img.startsWith('//') ? 'https:' + img : img.startsWith('http') ? img : undefined) : undefined,
-          inStock: true,
-          category: inferCategory(title, q),
-          updatedAt: new Date().toISOString(),
-        });
-      });
+      liveResults = parseChinaResults(cheerio.load(html), platform, q);
     }
   } catch {
     // 实时抓取失败 → 使用兜底数据
@@ -215,45 +125,25 @@ async function scrapeChinaPlatform(q: string, platform: string, _limit = 20): Pr
 }
 
 // ============================================================
-// 分类推断
-// ============================================================
-
-function inferCategory(title: string, query?: string): string {
-  const lower = (title + ' ' + (query || '')).toLowerCase();
-
-  if (lower.includes('mcu') || lower.includes('microcontroller') || lower.includes('单片机') || lower.includes('arduino') || lower.includes('esp32') || lower.includes('stm32')) return 'microcontroller';
-  if (lower.includes('sensor') || lower.includes('传感器') || lower.includes('dht') || lower.includes('bme') || lower.includes('mpu')) return 'sensor';
-  if (lower.includes('resistor') || lower.includes('电阻') || lower.includes('capacitor') || lower.includes('电容') || lower.includes('inductor') || lower.includes('电感')) return 'passive';
-  if (lower.includes('diode') || lower.includes('二极管') || lower.includes('transistor') || lower.includes('晶体管') || lower.includes('mosfet') || lower.includes('regulator')) return 'semiconductor';
-  if (lower.includes('connector') || lower.includes('连接器') || lower.includes('header') || lower.includes('usb') || lower.includes('type-c') || lower.includes('端子')) return 'connector';
-  if (lower.includes('screw') || lower.includes('螺丝') || lower.includes('螺钉') || lower.includes('bolt') || lower.includes('nut') || lower.includes('螺母') || lower.includes('washer') || lower.includes('垫圈')) return 'fastener';
-  if (lower.includes('standoff') || lower.includes('铜柱') || lower.includes('spacer') || lower.includes('隔柱')) return 'standoff';
-  if (lower.includes('battery') || lower.includes('电池') || lower.includes('power') || lower.includes('电源')) return 'power';
-  if (lower.includes('led') || lower.includes('lcd') || lower.includes('display') || lower.includes('屏幕') || lower.includes('oled')) return 'display';
-  if (lower.includes('motor') || lower.includes('电机') || lower.includes('servo') || lower.includes('stepper')) return 'actuator';
-  if (lower.includes('pcb') || lower.includes('protoboard') || lower.includes('面包板') || lower.includes('breadboard')) return 'pcb-material';
-
-  return 'component';
-}
-
-// ============================================================
 // 兜底数据 — 常用电子元器件（含图片占位）
 // ============================================================
 
 const FALLBACK_PARTS: PartSource[] = [
   // ---- MCU / 控制器 ----
-  { platform: 'lcsc', title: 'ESP32-WROOM-32 开发板', price: 18.50, currency: 'CNY', url: 'https://www.lcsc.com/product-detail/ESP32-WROOM-32_C111444.html', imageUrl: 'https://www.lcsc.com/upload/file/ESP32-WROOM-32.jpg', inStock: true, category: 'microcontroller', brand: 'Espressif', sku: 'C111444', specs: { 'Flash': '4MB', 'SRAM': '520KB', 'WiFi': '802.11 b/g/n', 'Bluetooth': 'BLE 4.2' }, updatedAt: new Date().toISOString() },
-  { platform: 'lcsc', title: 'STM32F103C8T6 最小系统板', price: 12.00, currency: 'CNY', url: 'https://www.lcsc.com/product-detail/STM32F103C8T6_C8329.html', imageUrl: 'https://www.lcsc.com/upload/file/STM32F103C8T6.jpg', inStock: true, category: 'microcontroller', brand: 'STMicroelectronics', sku: 'C8329', specs: { 'Core': 'ARM Cortex-M3', 'Flash': '64KB', 'RAM': '20KB', 'Frequency': '72MHz' }, updatedAt: new Date().toISOString() },
-  { platform: 'amazon', title: 'Arduino Uno R3 (Clone)', price: 13.99, currency: 'USD', url: 'https://www.amazon.com/dp/B01EWOE0UU', imageUrl: 'https://images-na.ssl-images-amazon.com/images/I/71z2PkY3qSL.jpg', rating: 4.5, reviewCount: 1256, inStock: true, category: 'microcontroller', brand: 'Arduino', sku: 'B01EWOE0UU', updatedAt: new Date().toISOString() },
+  { platform: 'lcsc', title: 'ESP32-WROOM-32 开发板', price: 18.50, currency: 'CNY', url: 'https://www.lcsc.com/product-detail/ESP32-WROOM-32_C111444.html', imageUrl: 'https://m.media-amazon.com/images/I/81U-6owyioL._AC_UY218_.jpg', inStock: true, category: 'microcontroller', brand: 'Espressif', sku: 'C111444', specs: { 'Flash': '4MB', 'SRAM': '520KB', 'WiFi': '802.11 b/g/n', 'Bluetooth': 'BLE 4.2' }, updatedAt: new Date().toISOString() },
+  { platform: 'lcsc', title: 'STM32F103C8T6 最小系统板', price: 12.00, currency: 'CNY', url: 'https://www.lcsc.com/product-detail/STM32F103C8T6_C8329.html', inStock: true, category: 'microcontroller', brand: 'STMicroelectronics', sku: 'C8329', specs: { 'Core': 'ARM Cortex-M3', 'Flash': '64KB', 'RAM': '20KB', 'Frequency': '72MHz' }, updatedAt: new Date().toISOString() },
+  { platform: 'amazon', title: 'Arduino Uno R3 (Clone)', price: 13.99, currency: 'USD', url: 'https://www.amazon.com/dp/B01EWOE0UU', rating: 4.5, reviewCount: 1256, inStock: true, category: 'microcontroller', brand: 'Arduino', sku: 'B01EWOE0UU', updatedAt: new Date().toISOString() },
+  { platform: 'ebay', title: 'ESP32 Development Board WiFi Bluetooth Dual Core 240MHz', price: 9.99, currency: 'USD', url: 'https://www.ebay.com/itm/324567890123', imageUrl: 'https://m.media-amazon.com/images/I/81U-6owyioL._AC_UY218_.jpg', rating: 4.8, reviewCount: 2341, inStock: true, category: 'microcontroller', brand: 'Espressif', sku: '324567890123', specs: { 'Flash': '4MB', 'SRAM': '520KB', 'WiFi': '802.11 b/g/n', 'Bluetooth': 'BLE 4.2', 'sellerLocation': 'Shenzhen, China' }, updatedAt: new Date().toISOString() },
+  { platform: 'ebay', title: 'BME280 Temperature Humidity Barometric Pressure Sensor Module 3.3V 5V', price: 8.50, currency: 'USD', url: 'https://www.ebay.com/itm/285678901234', imageUrl: 'https://m.media-amazon.com/images/I/718CjEzdCbL._AC_UY218_.jpg', rating: 4.6, reviewCount: 876, inStock: true, category: 'sensor', brand: 'Bosch', sku: '285678901234', specs: { 'sellerLocation': 'Hong Kong', 'shipping': 'Free shipping' }, updatedAt: new Date().toISOString() },
 
   // ---- 传感器 ----
-  { platform: 'lcsc', title: 'DHT22 温湿度传感器模块', price: 8.50, currency: 'CNY', url: 'https://www.lcsc.com/product-detail/DHT22_C41398.html', imageUrl: 'https://www.lcsc.com/upload/file/DHT22.jpg', inStock: true, category: 'sensor', brand: 'Aosong', specs: { 'Range': '0-100%RH, -40~80°C', 'Accuracy': '±0.5°C, ±2%RH' }, updatedAt: new Date().toISOString() },
-  { platform: 'amazon', title: 'BME280 Temperature Humidity Pressure Sensor', price: 9.99, currency: 'USD', url: 'https://www.amazon.com/dp/B07D3Y8K9L', imageUrl: 'https://images-na.ssl-images-amazon.com/images/I/61fVLn7bXqL.jpg', rating: 4.6, reviewCount: 342, inStock: true, category: 'sensor', brand: 'Bosch', updatedAt: new Date().toISOString() },
+  { platform: 'lcsc', title: 'DHT22 温湿度传感器模块', price: 8.50, currency: 'CNY', url: 'https://www.lcsc.com/product-detail/DHT22_C41398.html', inStock: true, category: 'sensor', brand: 'Aosong', specs: { 'Range': '0-100%RH, -40~80°C', 'Accuracy': '±0.5°C, ±2%RH' }, updatedAt: new Date().toISOString() },
+  { platform: 'amazon', title: 'BME280 Temperature Humidity Pressure Sensor', price: 9.99, currency: 'USD', url: 'https://www.amazon.com/dp/B07D3Y8K9L', imageUrl: 'https://m.media-amazon.com/images/I/718CjEzdCbL._AC_UY218_.jpg', rating: 4.6, reviewCount: 342, inStock: true, category: 'sensor', brand: 'Bosch', updatedAt: new Date().toISOString() },
   { platform: 'lcsc', title: 'MPU6050 六轴陀螺仪加速度计模块', price: 6.50, currency: 'CNY', url: 'https://www.lcsc.com/product-detail/MPU6050_C8310.html', inStock: true, category: 'sensor', brand: 'InvenSense', updatedAt: new Date().toISOString() },
 
   // ---- 显示 ----
-  { platform: 'amazon', title: '0.96" OLED Display 128x64 I2C', price: 12.99, currency: 'USD', url: 'https://www.amazon.com/dp/B09T7R9N5M', imageUrl: 'https://images-na.ssl-images-amazon.com/images/I/61-pQqJzXzL.jpg', rating: 4.7, reviewCount: 567, inStock: true, category: 'display', brand: 'Waveshare', updatedAt: new Date().toISOString() },
-  { platform: 'amazon', title: '16x2 LCD Display with I2C Backpack', price: 8.99, currency: 'USD', url: 'https://www.amazon.com/dp/B06XK9V8ZQ', imageUrl: 'https://images-na.ssl-images-amazon.com/images/I/61nBf6j3RHL.jpg', rating: 4.4, reviewCount: 289, inStock: true, category: 'display', updatedAt: new Date().toISOString() },
+  { platform: 'amazon', title: '0.96" OLED Display 128x64 I2C', price: 12.99, currency: 'USD', url: 'https://www.amazon.com/dp/B09T7R9N5M', imageUrl: 'https://m.media-amazon.com/images/I/61nCbEzVk6L._AC_UY218_.jpg', rating: 4.7, reviewCount: 567, inStock: true, category: 'display', brand: 'Waveshare', updatedAt: new Date().toISOString() },
+  { platform: 'amazon', title: '16x2 LCD Display with I2C Backpack', price: 8.99, currency: 'USD', url: 'https://www.amazon.com/dp/B06XK9V8ZQ', rating: 4.4, reviewCount: 289, inStock: true, category: 'display', updatedAt: new Date().toISOString() },
 
   // ---- 连接器 ----
   { platform: 'amazon', title: 'USB-C Female Breakout Board (5-pack)', price: 7.99, currency: 'USD', url: 'https://www.amazon.com/dp/B07D3YBLAB', rating: 4.3, reviewCount: 178, inStock: true, category: 'connector', brand: 'Adafruit', updatedAt: new Date().toISOString() },
@@ -272,7 +162,7 @@ const FALLBACK_PARTS: PartSource[] = [
 const FALLBACK_FASTENERS: PartSource[] = [
   { platform: 'amazon', title: 'M2 x 6mm Phillips Pan Head Screw (100-pack)', price: 5.99, currency: 'USD', url: 'https://www.amazon.com/dp/B07D3Y8K9L', rating: 4.5, reviewCount: 234, inStock: true, category: 'fastener', specs: { 'Thread': 'M2', 'Length': '6mm', 'Type': 'Pan Head' }, updatedAt: new Date().toISOString() },
   { platform: 'amazon', title: 'M2.5 x 6mm Phillips Pan Head Screw (100-pack)', price: 6.49, currency: 'USD', url: 'https://www.amazon.com/dp/B07D3Y8K9S', rating: 4.5, reviewCount: 201, inStock: true, category: 'fastener', specs: { 'Thread': 'M2.5', 'Length': '6mm' }, updatedAt: new Date().toISOString() },
-  { platform: 'amazon', title: 'M3 x 6mm Phillips Pan Head Screw (100-pack)', price: 6.99, currency: 'USD', url: 'https://www.amazon.com/dp/B07D3Y8K9W', imageUrl: 'https://images-na.ssl-images-amazon.com/images/I/71z2PkY3qSL.jpg', rating: 4.6, reviewCount: 456, inStock: true, category: 'fastener', specs: { 'Thread': 'M3', 'Length': '6mm', 'Material': 'Stainless Steel' }, updatedAt: new Date().toISOString() },
+  { platform: 'amazon', title: 'M3 x 6mm Phillips Pan Head Screw (100-pack)', price: 6.99, currency: 'USD', url: 'https://www.amazon.com/dp/B07D3Y8K9W', imageUrl: 'https://m.media-amazon.com/images/I/71cbnvMJFHS._AC_UY218_.jpg', rating: 4.6, reviewCount: 456, inStock: true, category: 'fastener', specs: { 'Thread': 'M3', 'Length': '6mm', 'Material': 'Stainless Steel' }, updatedAt: new Date().toISOString() },
   { platform: 'amazon', title: 'M3 x 10mm Phillips Pan Head Screw (100-pack)', price: 7.99, currency: 'USD', url: 'https://www.amazon.com/dp/B07D3Y8K9Y', rating: 4.5, reviewCount: 412, inStock: true, category: 'fastener', specs: { 'Thread': 'M3', 'Length': '10mm' }, updatedAt: new Date().toISOString() },
   { platform: 'amazon', title: 'M3 x 16mm Phillips Pan Head Screw (100-pack)', price: 9.49, currency: 'USD', url: 'https://www.amazon.com/dp/B07D3Y8KA0', rating: 4.3, reviewCount: 198, inStock: true, category: 'fastener', specs: { 'Thread': 'M3', 'Length': '16mm' }, updatedAt: new Date().toISOString() },
   { platform: 'amazon', title: 'M3 Hex Nut (100-pack)', price: 4.99, currency: 'USD', url: 'https://www.amazon.com/dp/B07D3Y8KA3', rating: 4.7, reviewCount: 567, inStock: true, category: 'fastener', specs: { 'Thread': 'M3', 'Type': 'Hex Nut' }, updatedAt: new Date().toISOString() },
@@ -285,6 +175,8 @@ const FALLBACK_FASTENERS: PartSource[] = [
   { platform: 'amazon', title: 'M5 x 10mm Phillips Pan Head Screw (100-pack)', price: 9.99, currency: 'USD', url: 'https://www.amazon.com/dp/B07D3Y8KB8', rating: 4.4, reviewCount: 223, inStock: true, category: 'fastener', specs: { 'Thread': 'M5', 'Length': '10mm' }, updatedAt: new Date().toISOString() },
   { platform: 'amazon', title: 'M6 x 12mm Hex Bolt (50-pack)', price: 11.99, currency: 'USD', url: 'https://www.amazon.com/dp/B07D3Y8KC3', rating: 4.5, reviewCount: 456, inStock: true, category: 'fastener', specs: { 'Thread': 'M6', 'Length': '12mm', 'Type': 'Hex Bolt' }, updatedAt: new Date().toISOString() },
   { platform: 'amazon', title: 'M6 Hex Nut (100-pack)', price: 7.99, currency: 'USD', url: 'https://www.amazon.com/dp/B07D3Y8KC6', rating: 4.7, reviewCount: 523, inStock: true, category: 'fastener', specs: { 'Thread': 'M6', 'Type': 'Hex Nut' }, updatedAt: new Date().toISOString() },
+  { platform: 'ebay', title: 'M3 x 6mm Phillips Pan Head Machine Screw Stainless Steel 100pcs', price: 6.49, currency: 'USD', url: 'https://www.ebay.com/itm/335678901234', imageUrl: 'https://m.media-amazon.com/images/I/71cbnvMJFHS._AC_UY218_.jpg', rating: 4.7, reviewCount: 1245, inStock: true, category: 'fastener', specs: { 'Thread': 'M3', 'Length': '6mm', 'Material': 'Stainless Steel', 'sellerLocation': 'Guangdong, China', 'shipping': 'Free shipping' }, updatedAt: new Date().toISOString() },
+  { platform: 'ebay', title: 'M3 Hex Standoff Female-Female Brass 6mm 10pcs', price: 5.99, currency: 'USD', url: 'https://www.ebay.com/itm/345678901235', rating: 4.5, reviewCount: 678, inStock: true, category: 'standoff', specs: { 'Thread': 'M3', 'Length': '6mm', 'Material': 'Brass', 'sellerLocation': 'Zhejiang, China' }, updatedAt: new Date().toISOString() },
 ];
 
 // ============================================================
@@ -293,7 +185,7 @@ const FALLBACK_FASTENERS: PartSource[] = [
 
 export interface PartSearchOptions {
   q: string;
-  platform?: 'amazon' | 'baishitong' | 'taobao' | '1688' | 'lcsc' | 'all';
+  platform?: 'amazon' | 'ebay' | 'baishitong' | 'taobao' | '1688' | 'lcsc' | 'all';
   limit?: number;
   /** 强制使用本地数据（跳过实时抓取） */
   useFallback?: boolean;
@@ -314,13 +206,31 @@ export async function searchParts(options: PartSearchOptions): Promise<PartSearc
   let allResults: PartSource[] = [];
   let usedFallback = useFallback;
 
-  // 1. 实时抓取 Amazon
+  // 1. 实时抓取 Amazon（CrawlEngine Spider 适配层：firecrawl 优先 → Downloader 裸 fetch 降级）
   if (!useFallback && (platform === 'all' || platform === 'amazon')) {
     try {
-      const amazonResults = await scrapeAmazon(trimmedQuery, Math.min(limit, 30));
-      allResults.push(...amazonResults.map(r => ({ ...r, updatedAt: new Date().toISOString() })));
+      const crawlerRes = await searchPartsWithCrawler({
+        q: trimmedQuery,
+        platform: 'amazon',
+        limit: Math.min(limit, 30),
+      });
+      allResults.push(...crawlerRes.results);
     } catch (err: any) {
       console.error(`[PartsScraper] Amazon scrape failed: ${err.message}`);
+    }
+  }
+
+  // 1.5 实时抓取 eBay（跟在 Amazon 后面，一样是英文市场平台）
+  if (!useFallback && (platform === 'all' || platform === 'ebay')) {
+    try {
+      const crawlerRes = await searchPartsWithCrawler({
+        q: trimmedQuery,
+        platform: 'ebay',
+        limit: Math.min(limit, 20),
+      });
+      allResults.push(...crawlerRes.results);
+    } catch (err: any) {
+      console.error(`[PartsScraper] eBay scrape failed: ${err.message}`);
     }
   }
 

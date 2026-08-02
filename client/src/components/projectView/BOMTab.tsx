@@ -4,6 +4,7 @@ import type { BOMItem, HardwareProject } from '../../types';
 import CollapsibleSection from './CollapsibleSection';
 import BOMPanel from '../BOMPanel';
 import AlternativePartsPanel from '../AlternativePartsPanel';
+import { IconEmoji } from '../icons/IconEmoji';
 
 interface BOMTabProps {
   project: HardwareProject;
@@ -94,7 +95,7 @@ export default function BOMTab({ project }: BOMTabProps) {
   if (!hasBOM && !hasAlternatives) {
     return (
       <div className="tab-empty-state">
-        <div className="tab-empty-icon">🧩</div>
+        <div className="tab-empty-icon"><IconEmoji name="puzzle" /></div>
         <p>{t('bomTab.noData')}</p>
       </div>
     );

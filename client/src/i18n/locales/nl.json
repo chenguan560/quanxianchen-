@@ -7,10 +7,23 @@
     "settings": "Instellingen",
     "languageSwitch": "Taal wijzigen",
     "switchToLight": "Overschakelen naar lichte modus",
-    "switchToDark": "Overschakelen naar donkere modus"
+    "switchToDark": "Overschakelen naar donkere modus",
+    "library": "Bibliotheek",
+    "newProject": "Nieuw project"
+  },
+  "sidebar": {
+    "home": "Home",
+    "projects": "Projecten",
+    "settings": "Instellingen",
+    "recent": "Recente Projecten"
   },
   "home": {
     "subtitle": "Beschrijf uw hardwareproject in natuurlijke taal en laat AI een volledige specificatie genereren met BOM, bedradingsschema, 3D-lay-out en montage-instructies.",
+    "tagline": "Bouw uw hardware met AI",
+    "placeholder": "Beschrijf uw hardwareproject...",
+    "needIdea": "Inspiratie nodig? Probeer een voorbeeld hieronder",
+    "send": "Genereren",
+    "noProjects": "Nog geen projecten",
     "tryExample": "Probeer een voorbeeld:",
     "examples": [
       "Bouw een temperatuur- en vochtigheidsbewakingssysteem met Arduino, DHT22 en LCD-scherm met logging naar SD-kaart",
@@ -19,7 +32,9 @@
     ],
     "loading": "Uw hardwareproject wordt gegenereerd... Dit kan 10-30 seconden duren.",
     "generateError": "Project genereren mislukt. Controleer uw API-sleutel en probeer het opnieuw.",
-    "recentProjects": "Recente Projecten"
+    "recentProjects": "Recente Projecten",
+    "allProjects": "Alle projecten",
+    "libraryTab": "Bibliotheek"
   },
   "prompt": {
     "placeholder": "Beschrijf uw hardwareproject... bijv. 'Bouw een temperatuur- en vochtigheidsbewakingssysteem met een Arduino, DHT22-sensor en LCD-scherm dat gegevens logt naar een SD-kaart'",
@@ -57,7 +72,9 @@
   },
   "instructions": {
     "estimatedTime": "Geschatte Tijd",
-    "toolsNeeded": "Benodigd Gereedschap"
+    "toolsNeeded": "Benodigd Gereedschap",
+    "bom": "Stuklijst (BOM)",
+    "pinout": "Pinout"
   },
   "firmware": {
     "noData": "Geen firmwaregegevens beschikbaar.",
@@ -153,10 +170,24 @@
     "versionDiff": "Verschil Vergelijken",
     "versionCreated": "Versie succesvol aangemaakt",
     "versionSwitched": "Overgeschakeld naar {label}",
-    "noDiff": "Geen verschillen"
+    "noDiff": "Geen verschillen",
+    "versionNoDescription": "Versie {label}",
+    "snapshot": "Momentopname maken",
+    "snapshotCreated": "Momentopname gemaakt",
+    "snapshotLabelPlaceholder": "Label voor momentopname (optioneel)",
+    "create": "Maken",
+    "rollbackTo": "Terugdraaien naar deze versie",
+    "rollbackSuccess": "Teruggedraaid naar {label}",
+    "forkFrom": "Fork",
+    "forkSuccess": "Geforkt van {label}",
+    "forkLabelPlaceholder": "Nieuw branch label",
+    "forkPromptPlaceholder": "Fork beschrijving (optioneel)"
   },
   "common": {
     "back": "← Terug",
+    "confirm": "Bevestigen",
+    "cancel": "Annuleren",
+    "delete": "Verwijderen",
     "error": "Fout"
   },
   "industrial": {
@@ -197,7 +228,19 @@
       "acceptFailed": "Accepteren mislukt: {{text}}"
     },
     "info": {
-      "regenerateImage": "Afbeelding opnieuw genereren",
+      "cycleView": "Weergave wisselen",
+      "cycleTheme": "Thema wisselen",
+      "viewModes": {
+        "isometric": "Isometrisch",
+        "top": "Bovenaanzicht",
+        "front": "Vooraanzicht",
+        "side": "Zijaanzicht"
+      },
+      "themes": {
+        "blueprint": "Blauwdruk",
+        "modern": "Modern",
+        "minimal": "Minimaal"
+      },
       "blueprint": "Blauwdruk",
       "userDescription": "Gebruikersbeschrijving",
       "blueprintDescription": "Blauwdrukbeschrijving",
@@ -210,7 +253,6 @@
       "total": "Totaal",
       "projectOverview": "Projectoverzicht",
       "dangerZone": "Gevarenzone: dit project permanent verwijderen",
-      "viewPlan": "Plan bekijken",
       "deleteProject": "Project verwijderen"
     },
     "parts": {
@@ -252,7 +294,14 @@
       "progress": "{{current}} / {{total}}",
       "partDrawing": "Onderdeeltekening",
       "viewLarge": "Groot bekijken",
-      "pdfPage": "PDF-pagina: {{current}} / {{total}}"
+      "pdfPage": "PDF-pagina: {{current}} / {{total}}",
+      "dimensioned": "Maatschets",
+      "toolsLabel": "Benodigd gereedschap: ",
+      "timeLabel": "Geschatte tijd: ",
+      "stepThumbAlt": "Stap {{n}} illustratie",
+      "stepLargeTitle": "Stap {{n}} groot beeld",
+      "stepDetailedAlt": "Stap {{n}} gedetailleerde illustratie",
+      "close": "Sluiten"
     },
     "sourceNames": {
       "amazon": "Amazon",

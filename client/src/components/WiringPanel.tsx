@@ -373,6 +373,10 @@ export default function WiringPanel({ wiring }: WiringPanelProps) {
               <stop offset="0%" stop-color="#64748b" stop-opacity="0.1" />
               <stop offset="100%" stop-color="#475569" stop-opacity="0.03" />
             </linearGradient>
+            <linearGradient id="grad-generic" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#14b8a6" stop-opacity="0.15" />
+              <stop offset="100%" stop-color="#0d9488" stop-opacity="0.05" />
+            </linearGradient>
           </defs>
           {/* 网格背景 */}
           <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
@@ -470,8 +474,8 @@ export default function WiringPanel({ wiring }: WiringPanelProps) {
                   height={h}
                   rx={8}
                   ry={8}
-                  fill={comp.type === "sensor" ? "url(#grad-sensor)" : comp.type === "actuator" ? "url(#grad-actuator)" : comp.type === "display" ? "url(#grad-display)" : comp.type === "module" ? "url(#grad-module)" : "url(#grad-default)"}
-                  stroke={comp.type === "sensor" ? "#3b82f644" : comp.type === "actuator" ? "#f59e0b44" : comp.type === "display" ? "#10b98144" : comp.type === "module" ? "#8b5cf644" : "#64748b44"}
+                  fill={comp.type === "sensor" ? "url(#grad-sensor)" : comp.type === "actuator" ? "url(#grad-actuator)" : comp.type === "display" ? "url(#grad-display)" : comp.type === "module" ? "url(#grad-module)" : comp.type === "generic" ? "url(#grad-generic)" : "url(#grad-default)"}
+                  stroke={comp.type === "sensor" ? "#3b82f644" : comp.type === "actuator" ? "#f59e0b44" : comp.type === "display" ? "#10b98144" : comp.type === "module" ? "#8b5cf644" : comp.type === "generic" ? "#14b8a644" : "#64748b44"}
                   strokeWidth={1.5}
                   filter="url(#component-shadow)"
                   style={{ transition: "stroke-width 0.15s, filter 0.15s" }}
@@ -484,7 +488,7 @@ export default function WiringPanel({ wiring }: WiringPanelProps) {
                   height={h - 8}
                   rx={2}
                   ry={2}
-                  fill={comp.type === "sensor" ? "#3b82f6" : comp.type === "actuator" ? "#f59e0b" : comp.type === "display" ? "#10b981" : comp.type === "module" ? "#8b5cf6" : "#64748b"}
+                  fill={comp.type === "sensor" ? "#3b82f6" : comp.type === "actuator" ? "#f59e0b" : comp.type === "display" ? "#10b981" : comp.type === "module" ? "#8b5cf6" : comp.type === "generic" ? "#14b8a6" : "#64748b"}
                   opacity={0.5}
                 />
                 <text

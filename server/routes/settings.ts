@@ -14,8 +14,8 @@ const SETTINGS_PATH = path.join(__dirname, '..', 'data', 'settings.json');
 const DEFAULT_SETTINGS: AppSettings = {
   openaiApiKey: '',
   openaiBaseUrl: 'https://api.deepseek.com/v1',
-  openaiModel: 'deepseek-v4-flash',
-  openaiModelPro: 'deepseek-v4-pro',
+  openaiModel: 'deepseek-chat',
+  openaiModelPro: 'deepseek-chat',
   openaiMaxTokens: 8192,
   openaiTemperature: 0.7,
   debugMode: false,
@@ -30,12 +30,28 @@ function readSettings(): AppSettings {
   try {
     if (fs.existsSync(SETTINGS_PATH)) {
       const raw = fs.readFileSync(SETTINGS_PATH, 'utf-8');
-      return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+      return migrateSettings({ ...DEFAULT_SETTINGS, ...JSON.parse(raw) });
     }
   } catch {
     // 文件损坏时回退到默认
   }
   return { ...DEFAULT_SETTINGS };
+}
+
+// 自动迁移旧版无效模型名
+function migrateSettings(s: AppSettings): AppSettings {
+  const validModelMap: Record<string, string> = {
+    'deepseek-v4-flash': 'deepseek-chat',
+    'deepseek-v4-pro': 'deepseek-chat',
+    'deepseek-v3': 'deepseek-chat',
+  };
+  if (validModelMap[s.openaiModel]) {
+    s.openaiModel = validModelMap[s.openaiModel];
+  }
+  if (validModelMap[s.openaiModelPro]) {
+    s.openaiModelPro = validModelMap[s.openaiModelPro];
+  }
+  return s;
 }
 
 function writeSettings(settings: AppSettings): void {

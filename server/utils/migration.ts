@@ -28,6 +28,10 @@ export function migrateProject(data: Record<string, any>): HardwareProject {
         part: current.part,
         pcb: current.pcb,
         firmware: current.firmware,
+        publish: data.publish,
+        manufacturingDeploy: data.manufacturingDeploy,
+        firmwareDeploy: data.firmwareDeploy,
+        devOps: data.devOps,
       };
     }
     // versions 存在但 index 越界，修复
@@ -66,6 +70,10 @@ export function migrateProject(data: Record<string, any>): HardwareProject {
     part: initialVersion.part,
     pcb: initialVersion.pcb,
     firmware: initialVersion.firmware,
+    publish: data.publish,
+    manufacturingDeploy: data.manufacturingDeploy,
+    firmwareDeploy: data.firmwareDeploy,
+    devOps: data.devOps,
   };
 }
 

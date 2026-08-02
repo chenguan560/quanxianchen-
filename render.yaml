@@ -30,6 +30,15 @@ services:
         value: https://api.deepseek.com/v1
       - key: OPENAI_MODEL
         value: deepseek-chat
+      # --- Firecrawl 采集引擎（可选，默认关闭）---
+      # 两者都配置后才启用 JS 渲染采集；不配置则行为与现状一致。
+      # 注意：firecrawl 自托管（Docker 全家桶，需 >=4GB 内存）无法运行在
+      # Render 免费层，此处仅支持云 API 场景（https://firecrawl.dev 获取 Key）。
+      - key: FIRECRAWL_ENABLED
+        sync: false  # 在 Dashboard 设为 true 以启用
+      - key: FIRECRAWL_API_KEY
+        sync: false  # 在 Dashboard 设置云 API Key
+      # FIRECRAWL_API_URL / FIRECRAWL_TIMEOUT_MS 使用默认值即可，无需配置。
     disk:
       name: data
       mountPath: /opt/render/project/src/server/data

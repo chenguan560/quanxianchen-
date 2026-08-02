@@ -26,7 +26,12 @@ export default function AuthCallback() {
     fetch(`${API_BASE}/auth/me`, {
       headers: { Authorization: `Bearer ${token}` },
     })
-      .then(res => res.json())
+      .then(res =>
+        res.json().catch(() => {
+          // JSON 解析失败 → 返回空对象，走 catch 分支
+          return {};
+        })
+      )
       .then(data => {
         if (data.success && data.user) {
           login(token, data.user);

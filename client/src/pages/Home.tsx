@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { generateProject, listProjects } from '../api';
 import type { HardwareProject } from '../types';
+import { IconEmoji } from '../components/icons/IconEmoji';
 
 const MODE_OPTIONS = ['轻量版', '标准版', '专业版'] as const;
 const MODE_LABEL_MAP: Record<string, string> = {
@@ -117,6 +118,7 @@ export default function Home() {
               key={path}
               className={`conversation-nav-item${location.pathname === path ? ' active' : ''}`}
               onClick={() => navigate(path)}
+              aria-current={location.pathname === path ? 'page' : undefined}
             >
               {t(labelKey)}
             </button>
@@ -135,17 +137,17 @@ export default function Home() {
           ) : (
             history.slice(0, 6).map((p) => {
               /* Pick a thumb emoji based on the label */
-              let thumbEmoji = '📄';
+              let thumbEmoji = <IconEmoji name="document" />;
               let thumbClass = '';
               if (p.currentVersionLabel) {
                 if (p.currentVersionLabel.includes('轻量')) {
-                  thumbEmoji = '⚡';
+                  thumbEmoji = <IconEmoji name="bolt" />;
                   thumbClass = 'conversation-history-thumb--light';
                 } else if (p.currentVersionLabel.includes('标准')) {
-                  thumbEmoji = '🔧';
+                  thumbEmoji = <IconEmoji name="wrench" />;
                   thumbClass = 'conversation-history-thumb--standard';
                 } else if (p.currentVersionLabel.includes('专业')) {
-                  thumbEmoji = '🚀';
+                  thumbEmoji = <IconEmoji name="rocket" />;
                   thumbClass = 'conversation-history-thumb--pro';
                 }
               }
@@ -219,7 +221,7 @@ export default function Home() {
                   disabled={!promptValue.trim() || loading}
                   aria-label={t('home.send')}
                 >
-                  {loading ? '...' : '➜'}
+                  {loading ? <span className="spinner-small" /> : '➜'}
                 </button>
               </div>
             </div>
