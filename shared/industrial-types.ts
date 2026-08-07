@@ -3,7 +3,7 @@
 // 与 HardwareForge 主项目类型解耦，避免污染 shared/types.ts
 // ============================================================
 
-import { ChatSuggestion } from './types';
+import { ChatSuggestion, type CircuitSimMode } from './types';
 /** 工业设计项目 */
 export interface IndustrialProject {
   id: string;
@@ -113,7 +113,7 @@ export type IndustrialTab = 'info' | 'parts' | 'wiring' | 'mech' | 'instructions
 /** 修改请求体（客户端 → 服务端） */
 export interface ModificationRequest {
   message: string;
-  mode?: '轻量版' | '标准版' | '专业版';
+  mode?: CircuitSimMode;
 }
 
 /** 修改结果（服务端 → 客户端） */
@@ -121,7 +121,7 @@ export interface ModificationResult {
   success: boolean;
   message: string;
   changes?: string[];
-  project?: any;   // 更新后的完整项目数据（由调用方 map）
+  project?: IndustrialProject | null;   // 更新后的完整项目数据（由调用方 map）
   newVersionCreated?: boolean;
   suggestions?: ChatSuggestion[];
 }

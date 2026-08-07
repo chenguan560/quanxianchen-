@@ -3,6 +3,8 @@
 // Server 与 Client 均从本文件导出，禁止各自维护独立副本。
 // ============================================================
 
+import type { IndustrialMechComponent, IndustrialMech } from './industrial-types';
+
 // ===== Auth =====
 export interface AuthUser {
   id: string;
@@ -83,14 +85,15 @@ export type WiringComponentType = typeof WIRING_COMPONENT_TYPES[number];
 
 /** 将任意字符串 normalize 为合法的组件类型，未知类型回退为 'module' */
 export function normalizeWiringType(raw: string): WiringComponentType {
-  if (WIRING_COMPONENT_TYPES.includes(raw as any)) return raw as WiringComponentType;
+  if ((WIRING_COMPONENT_TYPES as readonly string[]).includes(raw)) return raw as WiringComponentType;
   return 'module';
 }
 
 export interface WiringComponent {
   id: string;
   name: string;
-  type: string;
+  /** 组件类型，由 WiringComponentType 统一约束，构造时用 normalizeWiringType 归一化 */
+  type: WiringComponentType;
   pins: WiringPin[];
   width: number;
   height: number;
@@ -109,7 +112,6 @@ export interface Wiring {
 }
 
 // ===== Mech (re-exported from industrial-types for unified 3D layout) =====
-import type { IndustrialMechComponent, IndustrialMech } from './industrial-types';
 export type MechComponent = IndustrialMechComponent;
 export type Mech = IndustrialMech;
 
@@ -244,20 +246,24 @@ export interface ProjectVersion {
   firmware?: Firmware;
 }
 
-// ===== Full Project（含版本信息） =====
-export interface HardwareProject {
-  id: string;
-  title: string;
-  prompt: string;
-  createdAt: string;
-  currentVersionIndex: number;
-  versions: ProjectVersion[];
+// ===== 项目核心模块（版本快照与完整项目共用） =====
+export interface ProjectModules {
   info: ProjectInfo;
   bom: BOM;
   wiring: Wiring;
   mech: Mech;
   instructions: Instructions;
   part: Part;
+}
+
+// ===== Full Project（含版本信息） =====
+export interface HardwareProject extends ProjectModules {
+  id: string;
+  title: string;
+  prompt: string;
+  createdAt: string;
+  currentVersionIndex: number;
+  versions: ProjectVersion[];
   pcb?: PCBLayout;
   firmware?: Firmware;
   manufacturingDeploy?: ManufacturingDeploy;
@@ -274,17 +280,15 @@ export interface GenerateRequest {
 }
 
 // ===== API Response（通用包装） =====
-export interface GenerateResponse {
+export interface BaseProjectResponse {
   success: boolean;
   project?: HardwareProject;
   error?: string;
 }
 
-export interface ProjectResponse {
-  success: boolean;
-  project?: HardwareProject;
-  error?: string;
-}
+export interface GenerateResponse extends BaseProjectResponse {}
+
+export interface ProjectResponse extends BaseProjectResponse {}
 
 export interface ProjectListItem {
   id: string;
@@ -366,10 +370,16 @@ export interface VersionForkRequest {
   prompt?: string;
 }
 
+// ===== 修改模式（业务模式，单一来源） =====
+/** 支持的修改模式，client 与 server 共用，禁止散落硬编码中文字面量 */
+export const SIM_MODES = ['轻量版', '标准版', '专业版'] as const;
+export type CircuitSimMode = typeof SIM_MODES[number];
+
 // 修改请求（增强版）
 export interface ModifyRequest {
   message: string;
-  mode?: '轻量版' | '标准版' | '专业版';
+  /** 修改模式，由 SIM_MODES 统一约束 */
+  mode?: CircuitSimMode;
 }
 
 export interface ModifyResponse {
@@ -383,7 +393,7 @@ export interface ModifyResponse {
 
 export interface VersionDiffResponse {
   success: boolean;
-  diff: Record<string, { from: any; to: any }>;
+  diff: Record<string, { from: unknown; to: unknown }>;
   from: { versionId: string; versionLabel: string };
   to: { versionId: string; versionLabel: string };
   error?: string;

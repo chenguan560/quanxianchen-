@@ -3,7 +3,7 @@
 // 仅提取 BlueprintSVG 渲染所需的字段，保证列表接口轻量化。
 // ============================================================
 
-import type { Mech, MechPreview } from '../types';
+import type { Mech, MechComponent, MechPreview } from '../types';
 
 /**
  * 从 Mech 转换出 MechPreview（无 Mech 时返回 null）。
@@ -13,16 +13,18 @@ export function toMechPreview(mech: Mech | null | undefined): MechPreview | null
   if (!mech || !Array.isArray(mech.components)) return null;
 
   return {
-    components: mech.components.map((c) => ({
-      id: c.id,
-      name: c.name,
-      width: c.width,
-      height: c.height,
-      depth: c.depth,
-      position: { x: c.position.x, y: c.position.y, z: c.position.z },
-      color: c.color,
-      imageUrl: c.imageUrl,
-    })),
+    components: mech.components
+      .filter((c): c is MechComponent => Boolean(c && c.position))
+      .map((c) => ({
+        id: c.id,
+        name: c.name,
+        width: c.width,
+        height: c.height,
+        depth: c.depth,
+        position: { x: c.position.x, y: c.position.y, z: c.position.z },
+        color: c.color,
+        imageUrl: c.imageUrl,
+      })),
     enclosure: mech.enclosure
       ? {
           width: mech.enclosure.width,

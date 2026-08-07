@@ -3,6 +3,9 @@ dist/
 server/data/
 .env
 *.log
+
+# 贾维斯第三版独立项目（与 HardwareForge 仓库物理隔离）
+/jarvis-v3/
 .DS_Store
 server/settings.json
 temp_quanxianchen/
@@ -18,3 +21,30 @@ E*temp_project_check.json
 
 # 调试探针脚本（dbg-*.mts / probe-*.mts 等）
 server/scripts/.tmp/
+
+# 本地第三方源码与备份（不纳入版本库）
+/贾维斯ai引擎/
+client/dist.bak/
+.ocr-reports/
+
+# QA 截图与一次性产物
+e2e/shots/
+e2e-comments-filtered.json
+git-diff-full.txt
+.verify-all.cjs
+.verify-proj1.json
+.verify-stats.cjs
+
+# 调试探针脚本（e2e 目录下 analyze/diag/scan/tmp/qa 系列）
+e2e/analyze-*.cjs
+e2e/analyze-*.mjs
+e2e/diag-*.cjs
+e2e/scan-*.mjs
+e2e/tmp-*.cjs
+e2e/qa-*.cjs
+e2e/crop-viewer.cjs
+e2e/tmp-fetch-diag.cjs
+e2e/verify-explode-*.cjs
+e2e/verify-label-*.cjs
+e2e/verify-mech3d.cjs
+e2e/verify-pixels.cjs
