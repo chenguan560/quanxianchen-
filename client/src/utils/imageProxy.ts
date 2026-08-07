@@ -31,7 +31,12 @@ export function proxyImage(
     params.set('w', String(Math.min(Math.floor(opts.w), 2000)));
   }
   if (opts?.ref) {
-    params.set('ref', opts.ref.slice(0, 500));
+    // 过滤 CR/LF 等控制字符：ref 会被服务端解码后拼入 Referer 请求头，
+    // 裸 CR/LF 会造成 HTTP 请求头注入
+    const ref = opts.ref.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 500);
+    if (ref) {
+      params.set('ref', ref);
+    }
   }
   return `/api/image-proxy?${params.toString()}`;
 }

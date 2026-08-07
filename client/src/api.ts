@@ -107,7 +107,7 @@ export async function getProject(id: string): Promise<HardwareProject> {
 export async function updateProjectTitle(id: string, title: string): Promise<HardwareProject> {
   const res = await fetch(`${API_BASE}/projects/${id}/title`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify({ title }),
   });
 
@@ -124,6 +124,7 @@ export async function updateProjectTitle(id: string, title: string): Promise<Har
 export async function deleteProject(id: string): Promise<void> {
   const res = await fetch(`${API_BASE}/projects/${id}`, {
     method: 'DELETE',
+    headers: { ...authHeaders() },
   });
 
   const data = await handleResponse<{ success: boolean; error?: string }>(res, 'Failed to delete project');
@@ -169,7 +170,7 @@ export async function createVersion(
 ): Promise<{ version: HardwareProject['versions'][number]; project: HardwareProject }> {
   const res = await fetch(`${API_BASE}/projects/${projectId}/versions`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify({ prompt, label, affectedModules }),
   });
 
@@ -189,6 +190,7 @@ export async function switchVersion(
 ): Promise<HardwareProject> {
   const res = await fetch(`${API_BASE}/projects/${projectId}/versions/${versionId}/switch`, {
     method: 'POST',
+    headers: { ...authHeaders() },
   });
 
   const data = await handleResponse<ProjectResponse>(res, 'Failed to switch version');
@@ -202,7 +204,9 @@ export async function switchVersion(
 
 
 export async function exportProject(id: string, format: 'json' | 'html' | 'markdown' | 'pdf'): Promise<void> {
-  const res = await fetch(`${API_BASE}/projects/${id}/export?format=${format}`);
+  const res = await fetch(`${API_BASE}/projects/${id}/export?format=${format}`, {
+    headers: { ...authHeaders() },
+  });
 
   const contentType = res.headers.get('content-type') || '';
   if (!res.ok) {
@@ -296,7 +300,7 @@ export async function snapshotVersion(
 ): Promise<HardwareProject> {
   const res = await fetch(`${API_BASE}/projects/${projectId}/snapshot`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify({ label }),
   });
 

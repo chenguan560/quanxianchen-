@@ -1,11 +1,47 @@
+const fs = require('fs');
 const puppeteer = require('puppeteer-core');
 
 const URL = process.env.URL || 'http://localhost:3001/industrial/975dc098-9e3c-4e19-a870-72e4a4082097';
 const SHOTS = 'e2e/shots';
 
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+let failures = 0;
+function assert(cond, msg) {
+  if (!cond) { failures++; console.error(`ASSERT FAIL: ${msg}`); }
+}
 
-async function snapshot(page, tag) {
+// 等待 stage 内 SVG 的 View: 文本变为指定值（React 重渲染完成后才返回）
+async function waitViewText(page, text, timeout = 5000) {
+  await page.waitForFunction(
+    (t) => {
+      const svg = document.querySelector('.ind-preview-stage svg');
+      if (!svg) return false;
+      const view = [...svg.querySelectorAll('text')]
+        .map(n => n.textContent)
+        .find(x => x && x.includes('View:'));
+      return !!view && view === t;
+    },
+    { timeout },
+    text
+  );
+}
+
+// 等待 View: 文本与当前值不同（视图循环切换）
+async function waitViewChanged(page, prev, timeout = 5000) {
+  await page.waitForFunction(
+    (p) => {
+      const svg = document.querySelector('.ind-preview-stage svg');
+      if (!svg) return false;
+      const view = [...svg.querySelectorAll('text')]
+        .map(n => n.textContent)
+        .find(x => x && x.includes('View:'));
+      return !!view && view !== p;
+    },
+    { timeout },
+    prev
+  );
+}
+
+async function snapshot(page) {
   return page.evaluate(() => {
     const svg = document.querySelector('.ind-preview-stage svg');
     const cycleBtn = document.querySelector('.ind-preview-toolbar .btn-ind');
@@ -22,63 +58,81 @@ async function snapshot(page, tag) {
 }
 
 (async () => {
+  fs.mkdirSync(SHOTS, { recursive: true });
+
   const browser = await puppeteer.launch({
-    headless: 'new', executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    headless: true,
+    executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe',
     args: ['--no-sandbox', '--window-size=1440,900'],
   });
-  const page = await browser.newPage();
-  await page.setViewport({ width: 1440, height: 900 });
-  await page.goto(URL, { waitUntil: 'networkidle2', timeout: 30000 });
-  await page.waitForSelector('.ind-preview-stage svg', { timeout: 15000 });
-  await sleep(800);
+  try {
+    const page = await browser.newPage();
+    await page.setViewport({ width: 1440, height: 900 });
+    await page.goto(URL, { waitUntil: 'networkidle2', timeout: 30000 });
+    await page.waitForSelector('.ind-preview-stage svg', { timeout: 15000 });
 
-  const results = [];
+    const results = [];
 
-  // ===== 场景 A：纯循环 4 次 =====
-  const cycleBtn = await page.$('.ind-preview-toolbar .btn-ind');
-  if (!cycleBtn) { console.log('FATAL: cycle button not found'); await browser.close(); process.exit(1); }
+    // ===== 场景 A：纯循环 4 次（应回到初始视图） =====
+    const cycleBtn = await page.$('.ind-preview-toolbar .btn-ind');
+    if (!cycleBtn) { throw new Error('cycle button not found'); }
 
-  results.push(['A0 init', await snapshot(page, 'a0')]);
-  for (let i = 1; i <= 4; i++) {
+    let snap = await snapshot(page);
+    results.push(['A0 init', snap]);
+    assert(snap.cycleBtn !== '(no cycle btn)', `cycle button missing: ${snap.cycleBtn}`);
+    assert(snap.viewText !== '(no svg)' && snap.viewText, `no View: text in SVG: ${snap.viewText}`);
+
+    const viewsA = [snap.viewText];
+    for (let i = 1; i <= 4; i++) {
+      await page.click('.ind-preview-toolbar .btn-ind');
+      await waitViewChanged(page, viewsA[viewsA.length - 1]);
+      snap = await snapshot(page);
+      results.push([`A${i} after cycle click`, snap]);
+      viewsA.push(snap.viewText);
+    }
+    // 4 次循环应闭环回到初始视图
+    assert(snap.viewText === viewsA[0], `4-cycle should return to '${viewsA[0]}', got '${snap.viewText}'`);
+
+    // ===== 场景 B：内部菜单选 top → 点循环按钮 =====
+    // 打开内部视图菜单（稳定 testid），选不到直接失败而不是静默跳过
+    await page.click('[data-testid="view-menu-toggle"]');
+    await page.waitForSelector('[data-view-mode="top"]', { timeout: 5000 });
+    await page.click('[data-view-mode="top"]');
+    await waitViewText(page, 'View: TOP');
+
+    snap = await snapshot(page);
+    results.push(['B1 after menu select TOP', snap]);
+    assert(snap.viewText === 'View: TOP', `menu select TOP failed: '${snap.viewText}'`);
+
     await page.click('.ind-preview-toolbar .btn-ind');
-    await sleep(600);
-    results.push([`A${i} after cycle click`, await snapshot(page, `a${i}`)]);
+    await waitViewText(page, 'View: FRONT');
+    results.push(['B2 after cycle click (menu-top active)', await snapshot(page)]);
+
+    await page.click('.ind-preview-toolbar .btn-ind');
+    await waitViewText(page, 'View: SIDE');
+    results.push(['B3 after 2nd cycle click', await snapshot(page)]);
+
+    await page.screenshot({ path: `${SHOTS}/b3-final.png`, fullPage: false });
+
+    console.log('\n===== RESULTS =====');
+    for (const [tag, s] of results) {
+      console.log(`[${tag}]`);
+      console.log(`  cycleBtn : ${s.cycleBtn}`);
+      console.log(`  overlay  : ${JSON.stringify(s.overlayBtns)}`);
+      console.log(`  viewText : ${s.viewText}`);
+      console.log(`  svg      : ${s.svgSize}`);
+    }
+
+    if (failures > 0) {
+      console.error(`\n${failures} assertion(s) failed`);
+      process.exitCode = 1;
+    } else {
+      console.log('\nALL ASSERTIONS PASSED');
+    }
+  } catch (err) {
+    console.error('FATAL:', err.message);
+    process.exitCode = 1;
+  } finally {
+    await browser.close();
   }
-
-  // ===== 场景 B：内部菜单选 top → 点循环按钮 =====
-  // 打开内部视图菜单（overlay 中带 ▾ 的按钮）
-  await page.evaluate(() => {
-    const btn = [...document.querySelectorAll('.ind-preview-stage button')]
-      .find(b => b.textContent.includes('▾'));
-    if (btn) btn.click();
-  });
-  await sleep(400);
-  await page.evaluate(() => {
-    const item = [...document.querySelectorAll('.ind-preview-stage div')]
-      .find(d => d.textContent.trim() === '俯视图' && d.style.cursor === 'pointer');
-    if (item) item.click();
-  });
-  await sleep(600);
-  results.push(['B1 after menu select TOP', await snapshot(page, 'b1')]);
-
-  await page.click('.ind-preview-toolbar .btn-ind');
-  await sleep(600);
-  results.push(['B2 after cycle click (menu-top active)', await snapshot(page, 'b2')]);
-
-  await page.click('.ind-preview-toolbar .btn-ind');
-  await sleep(600);
-  results.push(['B3 after 2nd cycle click', await snapshot(page, 'b3')]);
-
-  await page.screenshot({ path: `${SHOTS}/b3-final.png`, fullPage: false });
-
-  console.log('\n===== RESULTS =====');
-  for (const [tag, snap] of results) {
-    console.log(`[${tag}]`);
-    console.log(`  cycleBtn : ${snap.cycleBtn}`);
-    console.log(`  overlay  : ${JSON.stringify(snap.overlayBtns)}`);
-    console.log(`  viewText : ${snap.viewText}`);
-    console.log(`  svg      : ${snap.svgSize}`);
-  }
-
-  await browser.close();
 })();

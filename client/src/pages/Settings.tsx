@@ -25,6 +25,9 @@ export default function Settings() {
 
     if (!token) {
       setError(t('settings.loginRequired'));
+      // 登出/token 失效：清空已加载的设置，避免下方 {settings && <form>} 残留渲染
+      // 上一个用户的敏感配置（API Key 脱敏值也不该继续展示）
+      setSettings(null);
       setLoading(false);
       return;
     }
@@ -117,6 +120,7 @@ export default function Settings() {
 
       {settings && (
         <form className="settings-form" onSubmit={handleSave}>
+          <fieldset disabled={saving} className="settings-fieldset">
           {/* ===== OpenAI 配置 ===== */}
           <section className="settings-section">
             <h2 className="settings-section-title">{t('settings.sectionOpenai')}</h2>
@@ -312,6 +316,7 @@ export default function Settings() {
               {saving ? t('settings.saving') : t('settings.save')}
             </button>
           </div>
+          </fieldset>
         </form>
       )}
     </div>

@@ -342,7 +342,7 @@ export default function WiringPanel({ wiring }: WiringPanelProps) {
             })}
             {/* Component drop shadow */}
             <filter id="component-shadow" x="-10%" y="-10%" width="130%" height="130%">
-              <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000" flood-opacity="0.25" />
+              <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="#000" floodOpacity="0.25" />
             </filter>
             {/* Pin glow */}
             <filter id="pin-glow">
@@ -354,28 +354,28 @@ export default function WiringPanel({ wiring }: WiringPanelProps) {
             </filter>
             {/* Component type gradients */}
             <linearGradient id="grad-sensor" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.15" />
-              <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.05" />
+              <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.15" />
+              <stop offset="100%" stopColor="#1d4ed8" stopOpacity="0.05" />
             </linearGradient>
             <linearGradient id="grad-actuator" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.15" />
-              <stop offset="100%" stop-color="#d97706" stop-opacity="0.05" />
+              <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.15" />
+              <stop offset="100%" stopColor="#d97706" stopOpacity="0.05" />
             </linearGradient>
             <linearGradient id="grad-display" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#10b981" stop-opacity="0.15" />
-              <stop offset="100%" stop-color="#059669" stop-opacity="0.05" />
+              <stop offset="0%" stopColor="#10b981" stopOpacity="0.15" />
+              <stop offset="100%" stopColor="#059669" stopOpacity="0.05" />
             </linearGradient>
             <linearGradient id="grad-module" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.15" />
-              <stop offset="100%" stop-color="#7c3aed" stop-opacity="0.05" />
+              <stop offset="0%" stopColor="#8b5cf6" stopOpacity="0.15" />
+              <stop offset="100%" stopColor="#7c3aed" stopOpacity="0.05" />
             </linearGradient>
             <linearGradient id="grad-default" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#64748b" stop-opacity="0.1" />
-              <stop offset="100%" stop-color="#475569" stop-opacity="0.03" />
+              <stop offset="0%" stopColor="#64748b" stopOpacity="0.1" />
+              <stop offset="100%" stopColor="#475569" stopOpacity="0.03" />
             </linearGradient>
             <linearGradient id="grad-generic" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#14b8a6" stop-opacity="0.15" />
-              <stop offset="100%" stop-color="#0d9488" stop-opacity="0.05" />
+              <stop offset="0%" stopColor="#14b8a6" stopOpacity="0.15" />
+              <stop offset="100%" stopColor="#0d9488" stopOpacity="0.05" />
             </linearGradient>
           </defs>
           {/* 网格背景 */}

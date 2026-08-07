@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import type { FirmwareDeploy, AmazonThreadResult } from '../types';
 import { searchFirmwareParts } from '../api';
 import { proxyImage } from '../utils/imageProxy';
+import { safeExternalUrl } from '../utils/safeUrl';
 
 interface Props {
   deploy?: FirmwareDeploy;
@@ -51,10 +52,10 @@ export default function FirmwareDeployPanel({ deploy, projectTitle }: Props) {
             <h4>烧录工具</h4>
             <p>
               {deploy.flashTool}
-              {deploy.flashToolUrl && (
+              {deploy.flashToolUrl && safeExternalUrl(deploy.flashToolUrl) && (
                 <>
                   {' — '}
-                  <a href={deploy.flashToolUrl} target="_blank" rel="noopener noreferrer">
+                  <a href={safeExternalUrl(deploy.flashToolUrl)} target="_blank" rel="noopener noreferrer">
                     下载工具
                   </a>
                 </>
@@ -75,23 +76,23 @@ export default function FirmwareDeployPanel({ deploy, projectTitle }: Props) {
           <div className="panel-section">
             <h4>固件下载</h4>
             <ul className="firmware-download-list">
-              {deploy.hexUrl && (
+              {deploy.hexUrl && safeExternalUrl(deploy.hexUrl) && (
                 <li>
-                  <a href={deploy.hexUrl} target="_blank" rel="noopener noreferrer">
+                  <a href={safeExternalUrl(deploy.hexUrl)} target="_blank" rel="noopener noreferrer">
                     下载 HEX 文件
                   </a>
                 </li>
               )}
-              {deploy.binUrl && (
+              {deploy.binUrl && safeExternalUrl(deploy.binUrl) && (
                 <li>
-                  <a href={deploy.binUrl} target="_blank" rel="noopener noreferrer">
+                  <a href={safeExternalUrl(deploy.binUrl)} target="_blank" rel="noopener noreferrer">
                     下载 BIN 文件
                   </a>
                 </li>
               )}
-              {deploy.sourceUrl && (
+              {deploy.sourceUrl && safeExternalUrl(deploy.sourceUrl) && (
                 <li>
-                  <a href={deploy.sourceUrl} target="_blank" rel="noopener noreferrer">
+                  <a href={safeExternalUrl(deploy.sourceUrl)} target="_blank" rel="noopener noreferrer">
                     下载源代码
                   </a>
                 </li>
@@ -112,10 +113,10 @@ export default function FirmwareDeployPanel({ deploy, projectTitle }: Props) {
             <div className="panel-section">
               <h4>OTA 配置</h4>
               <ul className="ota-config-list">
-                {deploy.otaConfig.serverUrl && (
+                {deploy.otaConfig.serverUrl && safeExternalUrl(deploy.otaConfig.serverUrl) && (
                   <li>
                     <span className="ota-label">服务器:</span>{' '}
-                    <a href={deploy.otaConfig.serverUrl} target="_blank" rel="noopener noreferrer">
+                    <a href={safeExternalUrl(deploy.otaConfig.serverUrl)} target="_blank" rel="noopener noreferrer">
                       {deploy.otaConfig.serverUrl}
                     </a>
                   </li>

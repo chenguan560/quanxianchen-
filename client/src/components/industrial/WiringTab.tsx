@@ -16,6 +16,22 @@ const COLORS: Record<string, string> = {
   control: '#F472B6',
 };
 
+/** 布线连接（与 shared/industrial-types.ts 中的结构一致） */
+type WiringConnection = { from: string; to: string; color: string; type?: string };
+
+function getLineColor(conn: WiringConnection): string {
+  if (conn.color) return conn.color;
+  return (conn.type && COLORS[conn.type]) || '#60A5FA';
+}
+
+/** 按连接类型返回虚线样式（优先 power/gnd → 粗虚，signal → 细虚，其余实线） */
+function getLineDash(conn: WiringConnection): string {
+  const t = conn.type;
+  if (t === 'power' || t === 'gnd') return '6,4';
+  if (t === 'signal') return '4,4';
+  return '';
+}
+
 /** 力导向布局 */
 function forceLayout(
   components: IndustrialProject['wiring']['components'],
@@ -119,11 +135,6 @@ function forceLayout(
     }
   }
   return pos;
-}
-
-function getLineColor(conn: { from: string; to: string; color: string; type?: string }): string {
-  if (conn.color) return conn.color;
-  return (conn.type && COLORS[conn.type]) || '#60A5FA';
 }
 
 function getComponentColor(type: string): string {
@@ -342,9 +353,14 @@ export default function WiringTab({ project, onEnrichWiring }: WiringTabProps) {
             {connections
               .filter((conn) => {
                 if (!activeFilter) return true;
+                // 过滤模式下只显示「两端都可见」的连线：否则一端被隐藏时
+                // 连线端点悬空，视觉上是断线/漂移
                 const fromComp = components.find((c) => c.id === conn.from);
                 const toComp = components.find((c) => c.id === conn.to);
-                return fromComp?.type.includes(activeFilter) || toComp?.type.includes(activeFilter);
+                return (
+                  fromComp?.type.includes(activeFilter) === true &&
+                  toComp?.type.includes(activeFilter) === true
+                );
               })
               .map((conn, i) => {
                 const fromComp = components.find((c) => c.id === conn.from);
@@ -360,8 +376,8 @@ export default function WiringTab({ project, onEnrichWiring }: WiringTabProps) {
                 const x2 = toPos.x;
                 const y2 = toPos.y;
 
-                const color = getLineColor(conn as { from: string; to: string; color: string; type?: string });
-                const dash = (conn as any).type === 'power' || (conn as any).type === 'gnd' ? '6,4' : (conn as any).type === 'signal' ? '4,4' : '';
+                const color = getLineColor(conn);
+                const dash = getLineDash(conn);
 
                 return (
                   <g key={`${conn.from}-${conn.to}-${i}`}>
@@ -384,7 +400,7 @@ export default function WiringTab({ project, onEnrichWiring }: WiringTabProps) {
                       onMouseEnter={() => setHoveredConn(i)}
                       onMouseLeave={() => setHoveredConn(null)}
                     >
-                      <title>{`${fromComp.name} → ${toComp.name} (${(conn as any).type || 'wire'})`}</title>
+                      <title>{`${fromComp.name} → ${toComp.name} (${conn.type || 'wire'})`}</title>
                     </line>
                     <circle cx={x1} cy={y1} r={3} fill={color} opacity={0.6} />
                     <circle cx={x2} cy={y2} r={3} fill={color} opacity={0.6} />

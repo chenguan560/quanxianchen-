@@ -152,6 +152,8 @@ export default function IndustrialPage() {
   const [error, setError] = useState('');
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  // 富化操作独立 loading：不触发整页骨架屏（loadProject 内部会用整页 loading）
+  const [enriching, setEnriching] = useState(false);
 
   const handleBack = useCallback(() => {
     navigate(-1);
@@ -208,8 +210,8 @@ export default function IndustrialPage() {
   }, [project, showToast, t]);
 
   const handleEnrichWiring = useCallback(async () => {
-    if (!project) return;
-    setLoading(true);
+    if (!project || enriching) return;
+    setEnriching(true);
     try {
       await enrichWiring(project.id);
       showToast(t('industrial.toast.enrichSuccess', '接线图已富化'), 'success');
@@ -217,9 +219,9 @@ export default function IndustrialPage() {
     } catch (e: any) {
       showToast(e.message || t('industrial.toast.enrichFailed', '富化失败'), 'error');
     } finally {
-      setLoading(false);
+      setEnriching(false);
     }
-  }, [project, showToast, t, loadProject]);
+  }, [project, enriching, showToast, t, loadProject]);
 
     const handlePdfDownload = useCallback(() => {
     if (!project) return;
@@ -367,6 +369,7 @@ export default function IndustrialPage() {
             onDownload={handleDownload}
             onPublish={handlePublish}
             onEnrichWiring={handleEnrichWiring}
+            enriching={enriching}
             onPdfDownload={handlePdfDownload}
             onGenerateDoc={handleGenerateDoc}
             onDelete={handleDeleteClick}

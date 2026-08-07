@@ -35,6 +35,96 @@ const MODULE_COLORS: Record<string, string> = {
   part: '#f97316',
 };
 
+/** 模块标签（模块作用域组件：避免每次渲染重建组件类型导致子树重挂载） */
+function ModuleChips({ modules }: { modules?: string[] }) {
+  if (!modules || modules.length === 0) return null;
+  return (
+    <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginTop: 5 }}>
+      {modules.map((m) => {
+        const color = MODULE_COLORS[m] ?? '#888';
+        return (
+          <span
+            key={m}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 3,
+              padding: '2px 8px',
+              fontSize: '0.68rem',
+              fontWeight: 500,
+              borderRadius: 10,
+              background: color + '18',
+              color: color,
+              border: '1px solid ' + color + '35',
+              lineHeight: '1.5',
+              boxShadow: '0 1px 2px rgba(0,0,0,0.08)',
+              transition: 'all 0.15s',
+              cursor: 'default',
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = color + '30';
+              e.currentTarget.style.transform = 'translateY(-1px)';
+              e.currentTarget.style.boxShadow = '0 2px 4px rgba(0,0,0,0.12)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = color + '18';
+              e.currentTarget.style.transform = 'translateY(0)';
+              e.currentTarget.style.boxShadow = '0 1px 2px rgba(0,0,0,0.08)';
+            }}
+          >
+            {m}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+/** 版本描述文本（优先 modificationDescription，其次 prompt，最后 fallback） */
+function VersionDescription({ v }: { v: ProjectVersionSummary }) {
+  const { t } = useTranslation();
+  if (v.modificationDescription) {
+    return (
+      <div
+        style={{
+          color: 'var(--color-text)',
+          fontSize: '0.8rem',
+          lineHeight: 1.4,
+          marginTop: 2,
+        }}
+      >
+        {v.modificationDescription}
+      </div>
+    );
+  }
+  if (v.prompt) {
+    return (
+      <div
+        style={{
+          color: 'var(--color-text-secondary)',
+          fontSize: '0.75rem',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        {v.prompt}
+      </div>
+    );
+  }
+  return (
+    <div
+      style={{
+        color: 'var(--color-text-tertiary)',
+        fontSize: '0.75rem',
+        fontStyle: 'italic',
+      }}
+    >
+      {t('project.versionNoDescription') || '版本 ' + v.versionLabel}
+    </div>
+  );
+}
+
 export default function VersionSwitcher({
   projectId,
   currentVersionIndex,
@@ -244,95 +334,6 @@ export default function VersionSwitcher({
     : [];
 
   // ===== Render helpers =====
-
-  /** 模块标签 */
-  const ModuleChips = ({ modules }: { modules?: string[] }) => {
-    if (!modules || modules.length === 0) return null;
-    return (
-      <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginTop: 5 }}>
-        {modules.map((m) => {
-          const color = MODULE_COLORS[m] ?? '#888';
-          return (
-            <span
-              key={m}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 3,
-                padding: '2px 8px',
-                fontSize: '0.68rem',
-                fontWeight: 500,
-                borderRadius: 10,
-                background: color + '18',
-                color: color,
-                border: '1px solid ' + color + '35',
-                lineHeight: '1.5',
-                boxShadow: '0 1px 2px rgba(0,0,0,0.08)',
-                transition: 'all 0.15s',
-                cursor: 'default',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = color + '30';
-                e.currentTarget.style.transform = 'translateY(-1px)';
-                e.currentTarget.style.boxShadow = '0 2px 4px rgba(0,0,0,0.12)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = color + '18';
-                e.currentTarget.style.transform = 'translateY(0)';
-                e.currentTarget.style.boxShadow = '0 1px 2px rgba(0,0,0,0.08)';
-              }}
-            >
-              {m}
-            </span>
-          );
-        })}
-      </div>
-    );
-  };
-
-  /** 版本描述文本（优先 modificationDescription，其次 prompt，最后 fallback） */
-  const VersionDescription = ({ v }: { v: ProjectVersionSummary }) => {
-    if (v.modificationDescription) {
-      return (
-        <div
-          style={{
-            color: 'var(--color-text)',
-            fontSize: '0.8rem',
-            lineHeight: 1.4,
-            marginTop: 2,
-          }}
-        >
-          {v.modificationDescription}
-        </div>
-      );
-    }
-    if (v.prompt) {
-      return (
-        <div
-          style={{
-            color: 'var(--color-text-secondary)',
-            fontSize: '0.75rem',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {v.prompt}
-        </div>
-      );
-    }
-    return (
-      <div
-        style={{
-          color: 'var(--color-text-tertiary)',
-          fontSize: '0.75rem',
-          fontStyle: 'italic',
-        }}
-      >
-        {t('project.versionNoDescription') || '版本 ' + v.versionLabel}
-      </div>
-    );
-  };
 
   return (
     <div ref={panelRef} style={{ position: 'relative' }}>

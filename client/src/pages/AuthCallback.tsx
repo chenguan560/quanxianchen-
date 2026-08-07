@@ -5,7 +5,8 @@ import { API_BASE } from '../api';
 
 /**
  * GitHub OAuth 回调处理页面
- * URL 格式: /auth/callback?token=xxx
+ * URL 格式: /auth/callback#token=xxx（fragment，避免 token 进入服务器日志/Referer）
+ * 兼容旧格式: /auth/callback?token=xxx
  */
 export default function AuthCallback() {
   const navigate = useNavigate();
@@ -13,8 +14,15 @@ export default function AuthCallback() {
   const [status, setStatus] = useState('处理中…');
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const token = params.get('token');
+    // 优先从 fragment 读取（不进入服务端日志），再兼容 query string
+    const hash = window.location.hash.replace(/^#/, '');
+    let token: string | null = null;
+    if (hash) {
+      token = new URLSearchParams(hash).get('token');
+    }
+    if (!token) {
+      token = new URLSearchParams(window.location.search).get('token');
+    }
 
     if (!token) {
       setStatus('授权失败：缺少 token');

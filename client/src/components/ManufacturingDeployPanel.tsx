@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import type { ManufacturingDeploy, AmazonThreadResult } from '../types';
 import { searchManufacturingParts } from '../api';
 import { proxyImage } from '../utils/imageProxy';
+import { safeExternalUrl } from '../utils/safeUrl';
 
 interface Props {
   deploy?: ManufacturingDeploy;
@@ -56,10 +57,10 @@ export default function ManufacturingDeployPanel({ deploy, projectTitle }: Props
           </div>
 
           {/* BOM 导出链接 */}
-          {deploy.bomExportUrl && (
+          {deploy.bomExportUrl && safeExternalUrl(deploy.bomExportUrl) && (
             <div className="panel-section">
               <h4>BOM 导出</h4>
-              <a href={deploy.bomExportUrl} target="_blank" rel="noopener noreferrer">
+              <a href={safeExternalUrl(deploy.bomExportUrl)} target="_blank" rel="noopener noreferrer">
                 下载 BOM 文件
               </a>
             </div>

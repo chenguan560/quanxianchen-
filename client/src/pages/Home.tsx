@@ -28,17 +28,22 @@ export default function Home() {
   const [selectedMode, setSelectedMode] = useState<(typeof MODE_OPTIONS)[number]>('轻量版');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  // 用户信息 — 从 localStorage 读取
-  const userData = (() => {
+  // 用户信息 — 从 localStorage 读取（useState 惰性初始化：只解析一次，
+  // 避免每次渲染重复 JSON.parse；同时做结构校验防脏数据）
+  const [userData] = useState<{ name?: unknown; email?: unknown; avatar?: unknown } | null>(() => {
     try {
       const raw = localStorage.getItem('hardwareforge-user');
-      if (raw) return JSON.parse(raw);
-    } catch {}
-    return null;
-  })();
-  const userName = userData?.name || 'Guest';
-  const userEmail = userData?.email || 'guest@hardwareforge.io';
-  const userAvatar = userData?.avatar || '';
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      if (!parsed || typeof parsed !== 'object') return null;
+      return parsed;
+    } catch {
+      return null;
+    }
+  });
+  const userName = typeof userData?.name === 'string' && userData.name ? userData.name : 'Guest';
+  const userEmail = typeof userData?.email === 'string' && userData.email ? userData.email : 'guest@hardwareforge.io';
+  const userAvatar = typeof userData?.avatar === 'string' ? userData.avatar : '';
   const userInitial = userName.charAt(0).toUpperCase();
 
   const autoResize = useCallback(() => {

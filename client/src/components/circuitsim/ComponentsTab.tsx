@@ -5,6 +5,7 @@
 import { useTranslation } from 'react-i18next';
 import type { SimComponent } from '../../types';
 import { IconEmoji } from '../icons/IconEmoji';
+import { safeExternalUrl } from '../../utils/safeUrl';
 
 interface ComponentsTabProps {
   components: SimComponent[];
@@ -72,8 +73,8 @@ export default function ComponentsTab({ components }: ComponentsTabProps) {
                 <td className="quantity-cell">{comp.quantity ?? '-'}</td>
                 <td className="package-cell">{comp.package || '-'}</td>
                 <td className="datasheet-cell">
-                  {comp.datasheet ? (
-                    <a href={comp.datasheet} target="_blank" rel="noopener noreferrer">
+                  {comp.datasheet && safeExternalUrl(comp.datasheet) ? (
+                    <a href={safeExternalUrl(comp.datasheet)} target="_blank" rel="noopener noreferrer">
                       {t('circuitsim.components.datasheetLink', 'Datasheet')}
                     </a>
                   ) : (

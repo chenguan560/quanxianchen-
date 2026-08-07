@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, createContext, useContext } from 'react';
+import { useState, useEffect, useCallback, useMemo, createContext, useContext } from 'react';
 import type { ReactNode } from 'react';
 
 type ToastType = 'success' | 'error' | 'info' | 'loading';
@@ -51,8 +51,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
+  // Context value 用 useMemo 稳定：避免所有 useToast 消费者因 Provider 重渲染而重渲染
+  const value = useMemo<ToastContextValue>(
+    () => ({ showToast, clearToast }),
+    [showToast, clearToast],
+  );
+
   return (
-    <ToastContext.Provider value={{ showToast, clearToast }}>
+    <ToastContext.Provider value={value}>
       {children}
       <div className="toast-container" aria-live="polite">
         {toasts.map((toast) => (

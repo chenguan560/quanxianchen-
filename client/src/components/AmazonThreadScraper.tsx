@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { searchAmazonThreads } from '../api';
 import type { AmazonThreadResult } from '../types';
 import { proxyImage } from '../utils/imageProxy';
+import { safeExternalUrl } from '../utils/safeUrl';
 
 interface AmazonThreadScraperProps {
   onAddToBom?: (item: AmazonThreadResult) => void;
@@ -107,14 +108,22 @@ export default function AmazonThreadScraper({ onAddToBom, existingAsins }: Amazo
                   />
                 )}
                 <div className="amazon-scraper__item-info">
-                  <a
-                    className="amazon-scraper__item-title"
-                    href={item.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {item.title}
-                  </a>
+                  {(() => {
+                    const safeUrl = safeExternalUrl(item.url);
+                    if (!safeUrl) {
+                      return <span className="amazon-scraper__item-title">{item.title}</span>;
+                    }
+                    return (
+                      <a
+                        className="amazon-scraper__item-title"
+                        href={safeUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {item.title}
+                      </a>
+                    );
+                  })()}
                   <div className="amazon-scraper__item-meta">
                     <span className="amazon-scraper__item-price">
                       {item.price ?? t('amazonScraper.priceUnknown', 'Price unknown')}

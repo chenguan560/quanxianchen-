@@ -5,6 +5,7 @@ import CollapsibleSection from './CollapsibleSection';
 import BOMPanel from '../BOMPanel';
 import AlternativePartsPanel from '../AlternativePartsPanel';
 import { IconEmoji } from '../icons/IconEmoji';
+import { toCsv } from '../../utils/csv';
 
 interface BOMTabProps {
   project: HardwareProject;
@@ -73,15 +74,18 @@ export default function BOMTab({ project }: BOMTabProps) {
 
   const handleExportCSV = useCallback(() => {
     if (!bom?.items) return;
-    const csv = [
-      ['Component', 'Qty', 'Category', 'Price', 'Subtotal'].join(','),
-      ...bom.items.map(
-        item =>
-          `"${item.name}",${item.quantity},"${item.category}",${item.price.toFixed(2)},${(item.price * item.quantity).toFixed(2)}`,
-      ),
-    ].join('\n');
+    const rows: Array<Array<string | number>> = [
+      ['Component', 'Qty', 'Category', 'Price', 'Subtotal'],
+      ...bom.items.map(item => [
+        item.name,
+        item.quantity,
+        item.category,
+        item.price.toFixed(2),
+        (item.price * item.quantity).toFixed(2),
+      ]),
+    ];
 
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob([toCsv(rows)], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;

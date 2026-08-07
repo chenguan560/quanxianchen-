@@ -5,6 +5,8 @@ import ErrorBoundary from '../ErrorBoundary';
 import { DocumentIcon } from '../icons';
 import PartAvatar from './PartAvatar';
 import SafeImage from '../SafeImage';
+import { safeExternalUrl } from '../../utils/safeUrl';
+import { toCsv } from '../../utils/csv';
 
 interface PartsTabProps {
   project: IndustrialProject;
@@ -16,8 +18,10 @@ export default function PartsTab({ project }: PartsTabProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<'all' | 'Electrical' | 'Mechanical'>('all');
   const [show3DView, setShow3DView] = useState(false);
-  const [sortKey, setSortKey] = useState<SortKey | null>(null);
-  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+  // setState updater 必须是纯函数（不得在其中调用其他 setState）。
+  // sortKey 与 sortDir 存在相互依赖（同列翻转方向、换列重置方向），
+  // 合并为单一状态对象，一次 setState 原子更新，避免两状态竞态。
+  const [sort, setSort] = useState<{ key: SortKey | null; dir: 'asc' | 'desc' }>({ key: null, dir: 'asc' });
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
 
   const toggleExpand = useCallback((id: string) => {
@@ -30,13 +34,13 @@ export default function PartsTab({ project }: PartsTabProps) {
   }, []);
 
   const handleSort = useCallback((key: SortKey) => {
-    setSortKey(prev => {
-      if (prev === key) {
-        setSortDir(d => (d === 'asc' ? 'desc' : 'asc'));
-        return key;
+    setSort(prev => {
+      if (prev.key === key) {
+        // 同列：升↔降 翻转
+        return { key, dir: prev.dir === 'asc' ? 'desc' : 'asc' };
       }
-      setSortDir('asc');
-      return key;
+      // 换列：新列默认升序
+      return { key, dir: 'asc' };
     });
   }, []);
 
@@ -52,32 +56,32 @@ export default function PartsTab({ project }: PartsTabProps) {
       list = list.filter((part) => part.category === categoryFilter);
     }
     // Apply sorting
-    if (sortKey) {
+    if (sort.key) {
       list = [...list].sort((a, b) => {
         let cmp = 0;
-        switch (sortKey) {
+        switch (sort.key) {
           case 'name': cmp = a.name.localeCompare(b.name); break;
           case 'qty': cmp = a.qty - b.qty; break;
           case 'unitPrice': cmp = a.unitPrice - b.unitPrice; break;
           case 'totalPrice': cmp = a.totalPrice - b.totalPrice; break;
           case 'category': cmp = a.category.localeCompare(b.category); break;
         }
-        return sortDir === 'asc' ? cmp : -cmp;
+        return sort.dir === 'asc' ? cmp : -cmp;
       });
     }
     return list;
-  }, [project.parts, searchQuery, categoryFilter, sortKey, sortDir]);
+  }, [project.parts, searchQuery, categoryFilter, sort]);
 
   const electricalParts = filteredParts.filter((part) => part.category === 'Electrical');
   const mechanicalParts = filteredParts.filter((part) => part.category === 'Mechanical');
 
   const sortIndicator = (key: SortKey) => {
-    if (sortKey !== key) return <span className="sort-arrow sort-arrow--none">▾</span>;
-    return <span className={`sort-arrow ${sortDir === 'asc' ? 'sort-arrow--asc' : 'sort-arrow--desc'}`}>▾</span>;
+    if (sort.key !== key) return <span className="sort-arrow sort-arrow--none">▾</span>;
+    return <span className={`sort-arrow ${sort.dir === 'asc' ? 'sort-arrow--asc' : 'sort-arrow--desc'}`}>▾</span>;
   };
 
   const exportCSV = useCallback(() => {
-    const rows = [['Name', 'Category', 'Qty', 'Unit Price', 'Total Price', 'Sources']];
+    const rows: Array<Array<string | number>> = [['Name', 'Category', 'Qty', 'Unit Price', 'Total Price', 'Sources']];
     filteredParts.forEach(p => {
       rows.push([
         p.name,
@@ -92,8 +96,7 @@ export default function PartsTab({ project }: PartsTabProps) {
     const total = filteredParts.reduce((s, p) => s + p.totalPrice, 0);
     rows.push(['', '', '', '', 'Total', total.toFixed(2)]);
 
-    const csv = rows.map(r => r.map(c => `"${c.replace(/"/g, '""')}"`).join(',')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob([toCsv(rows)], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -237,8 +240,8 @@ export default function PartsTab({ project }: PartsTabProps) {
             <PartAvatar name={part.name} imageUrl={part.imageUrl} size={36} />
             <div className="part-name-info">
               <span>{part.name}</span>
-              {part.datasheet && (
-                <a href={part.datasheet} target="_blank" rel="noopener noreferrer" className="part-datasheet-link" title="Datasheet"><DocumentIcon size={14} /></a>
+              {part.datasheet && safeExternalUrl(part.datasheet) && (
+                <a href={safeExternalUrl(part.datasheet)} target="_blank" rel="noopener noreferrer" className="part-datasheet-link" title="Datasheet"><DocumentIcon size={14} /></a>
               )}
             </div>
           </div>
@@ -272,9 +275,9 @@ export default function PartsTab({ project }: PartsTabProps) {
                   <SafeImage src={part.imageUrl} alt={part.name} size={160} className="part-detail-img" />
                 </div>
               )}
-              {part.datasheet && (
+              {part.datasheet && safeExternalUrl(part.datasheet) && (
                 <div className="part-detail-datasheet">
-                  <a href={part.datasheet} target="_blank" rel="noopener noreferrer">
+                  <a href={safeExternalUrl(part.datasheet)} target="_blank" rel="noopener noreferrer">
                     <DocumentIcon size={14} /> Datasheet
                   </a>
                 </div>

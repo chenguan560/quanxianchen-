@@ -2,6 +2,15 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { API_BASE } from '../api';
+import type { AuthUser } from '../../../shared/types';
+
+/** 登录/注册接口响应结构（与 server/routes/auth.ts 对齐） */
+interface AuthResponse {
+  success: boolean;
+  token?: string;
+  user?: AuthUser;
+  error?: string;
+}
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -26,15 +35,15 @@ export default function Login() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
       });
-      let data: any;
+      let data: AuthResponse;
       try {
-        data = await res.json();
+        data = (await res.json()) as AuthResponse;
       } catch {
         setError('服务器返回了无效数据');
         return;
       }
 
-      if (!data.success) {
+      if (!data.success || !data.token || !data.user) {
         setError(data.error || '登录失败');
         return;
       }

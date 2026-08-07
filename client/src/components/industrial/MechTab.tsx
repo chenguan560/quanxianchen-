@@ -1,5 +1,5 @@
 import type { IndustrialProject } from '../../types';
-import MechView3D from '../MechView3D';
+import MechView3DExplode from '../MechView3DExplode.poc';
 
 interface MechTabProps {
   project: IndustrialProject;
@@ -40,12 +40,13 @@ export default function MechTab({ project }: MechTabProps) {
           <div className="mech-axis axis-x">X</div>
           <div className="mech-axis axis-y">Y</div>
           <div className="mech-axis axis-z">Z</div>
-          <MechView3D
+          <MechView3DExplode
             components={project.mech.components}
             enclosure={project.mech.enclosure}
             dark={false}
             showGrid
             variant="solid"
+            transparentMode
             style={{ position: 'absolute', inset: 0 }}
           />
         </div>

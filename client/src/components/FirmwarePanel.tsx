@@ -10,15 +10,40 @@ export default function FirmwarePanel({ firmware }: FirmwarePanelProps) {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState(0);
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState(false);
 
   const handleCopy = useCallback(async () => {
     if (!firmware.files[activeTab]) return;
+    const content = firmware.files[activeTab].content;
+    // 非安全上下文（非 HTTPS/localhost）没有 navigator.clipboard，先探测
+    if (!navigator.clipboard || !navigator.clipboard.writeText) {
+      // 降级：execCommand 方式（旧浏览器/非安全上下文）
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = content;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (!ok) throw new Error('execCommand copy failed');
+      } catch {
+        setCopyError(true);
+        setTimeout(() => setCopyError(false), 3000);
+        return;
+      }
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+      return;
+    }
     try {
-      await navigator.clipboard.writeText(firmware.files[activeTab].content);
+      await navigator.clipboard.writeText(content);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // fallback
+      setCopyError(true);
+      setTimeout(() => setCopyError(false), 3000);
     }
   }, [firmware.files, activeTab]);
 
@@ -102,6 +127,11 @@ export default function FirmwarePanel({ firmware }: FirmwarePanelProps) {
             <button className="btn btn-secondary firmware-action-btn" onClick={handleCopy}>
               {copied ? t('firmware.copied', 'Copied') : t('firmware.copy', 'Copy')}
             </button>
+            {copyError && (
+              <span className="firmware-copy-error" role="alert">
+                {t('firmware.copyError', '复制失败，请手动选择文本复制')}
+              </span>
+            )}
             <button className="btn btn-secondary firmware-action-btn" onClick={handleDownload}>
               {t('firmware.download', 'Download')}
             </button>

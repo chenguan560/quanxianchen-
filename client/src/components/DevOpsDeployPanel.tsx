@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import type { DevOpsDeploy, AmazonThreadResult } from '../types';
 import { searchDevOpsParts } from '../api';
 import { proxyImage } from '../utils/imageProxy';
+import { safeExternalUrl } from '../utils/safeUrl';
 
 interface Props {
   deploy?: DevOpsDeploy;
@@ -55,16 +56,16 @@ export default function DevOpsDeployPanel({ deploy, projectTitle }: Props) {
           <div className="panel-section">
             <h4>构建配置</h4>
             <ul className="build-config-list">
-              {deploy.dockerfileUrl && (
+              {deploy.dockerfileUrl && safeExternalUrl(deploy.dockerfileUrl) && (
                 <li>
-                  <a href={deploy.dockerfileUrl} target="_blank" rel="noopener noreferrer">
+                  <a href={safeExternalUrl(deploy.dockerfileUrl)} target="_blank" rel="noopener noreferrer">
                     Dockerfile
                   </a>
                 </li>
               )}
-              {deploy.ciConfigUrl && (
+              {deploy.ciConfigUrl && safeExternalUrl(deploy.ciConfigUrl) && (
                 <li>
-                  <a href={deploy.ciConfigUrl} target="_blank" rel="noopener noreferrer">
+                  <a href={safeExternalUrl(deploy.ciConfigUrl)} target="_blank" rel="noopener noreferrer">
                     CI 配置文件
                   </a>
                 </li>
@@ -130,8 +131,8 @@ export default function DevOpsDeployPanel({ deploy, projectTitle }: Props) {
                       <td>{t.name}</td>
                       <td>{t.type}</td>
                       <td>
-                        {t.url ? (
-                          <a href={t.url} target="_blank" rel="noopener noreferrer">
+                        {t.url && safeExternalUrl(t.url) ? (
+                          <a href={safeExternalUrl(t.url)} target="_blank" rel="noopener noreferrer">
                             {t.url}
                           </a>
                         ) : (
@@ -147,11 +148,11 @@ export default function DevOpsDeployPanel({ deploy, projectTitle }: Props) {
           )}
 
           {/* 健康检查端点 */}
-          {deploy.healthCheckEndpoint && (
+          {deploy.healthCheckEndpoint && safeExternalUrl(deploy.healthCheckEndpoint) && (
             <div className="panel-section">
               <h4>健康检查端点</h4>
               <p>
-                <a href={deploy.healthCheckEndpoint} target="_blank" rel="noopener noreferrer">
+                <a href={safeExternalUrl(deploy.healthCheckEndpoint)} target="_blank" rel="noopener noreferrer">
                   {deploy.healthCheckEndpoint}
                 </a>
               </p>

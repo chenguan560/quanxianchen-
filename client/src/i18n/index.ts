@@ -7,7 +7,16 @@ import ja from './locales/ja.json';
 import ko from './locales/ko.json';
 import nl from './locales/nl.json';
 
-const savedLang = localStorage.getItem('hardwareforge-lang') || 'zh-CN';
+/** 安全读取 localStorage（隐私模式/禁用存储时 getItem 可能抛 SecurityError） */
+function safeReadLang(): string {
+  try {
+    return localStorage.getItem('hardwareforge-lang') || 'zh-CN';
+  } catch {
+    return 'zh-CN';
+  }
+}
+
+const savedLang = safeReadLang();
 
 i18n.use(initReactI18next).init({
   resources: {

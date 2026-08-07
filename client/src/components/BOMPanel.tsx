@@ -3,15 +3,18 @@ import { useTranslation } from 'react-i18next';
 import type { BOM, BOMItem, PriceSource } from '../types';
 import { DocumentIcon } from './icons';
 import SafeImage from './SafeImage';
+import { safeExternalUrl } from '../utils/safeUrl';
 
 interface BOMPanelProps {
   bom: BOM;
 }
 
 function SupplierBadge({ url }: { url: string }) {
-  let label = url.includes('mouser') ? 'Mouser' : url.includes('digikey') ? 'DigiKey' : url.includes('lcsc') ? 'LCSC' : url.includes('aliexpress') ? 'AliExpress' : url.includes('amazon') ? 'Amazon' : 'Link';
+  const safeUrl = safeExternalUrl(url);
+  if (!safeUrl) return null;
+  let label = safeUrl.includes('mouser') ? 'Mouser' : safeUrl.includes('digikey') ? 'DigiKey' : safeUrl.includes('lcsc') ? 'LCSC' : safeUrl.includes('aliexpress') ? 'AliExpress' : safeUrl.includes('amazon') ? 'Amazon' : 'Link';
   return (
-    <a href={url} target="_blank" rel="noopener noreferrer" className="supplier-badge">
+    <a href={safeUrl} target="_blank" rel="noopener noreferrer" className="supplier-badge">
       {label}
     </a>
   );
@@ -19,11 +22,13 @@ function SupplierBadge({ url }: { url: string }) {
 
 function DatasheetLink({ urls }: { urls: string[] }) {
   if (!urls || urls.length === 0) return null;
+  const safeUrls = urls.map(u => safeExternalUrl(u)).filter(Boolean);
+  if (safeUrls.length === 0) return null;
   return (
     <div className="datasheet-links">
-      {urls.map((url, i) => (
+      {safeUrls.map((url, i) => (
         <a key={i} href={url} target="_blank" rel="noopener noreferrer" className="datasheet-link" title={url}>
-          <DocumentIcon size={14} /> {urls.length === 1 ? 'Datasheet' : `DS#${i + 1}`}
+          <DocumentIcon size={14} /> {safeUrls.length === 1 ? 'Datasheet' : `DS#${i + 1}`}
         </a>
       ))}
     </div>
@@ -32,16 +37,17 @@ function DatasheetLink({ urls }: { urls: string[] }) {
 
 function PriceSourcePopover({ sources }: { sources: PriceSource[] }) {
   const [open, setOpen] = useState(false);
-  if (!sources || sources.length === 0) return null;
+  const safeSources = sources.filter(s => safeExternalUrl(s.url));
+  if (safeSources.length === 0) return null;
   return (
     <div className="price-source-wrapper" onClick={() => setOpen(v => !v)}>
       <span className="price-source-trigger">
-        {sources.length} source{sources.length > 1 ? 's' : ''} ▾
+        {safeSources.length} source{safeSources.length > 1 ? 's' : ''} ▾
       </span>
       {open && (
         <div className="price-source-popover">
-          {sources.map((s, i) => (
-            <a key={i} href={s.url} target="_blank" rel="noopener noreferrer" className="price-source-item">
+          {safeSources.map((s, i) => (
+            <a key={i} href={safeExternalUrl(s.url)} target="_blank" rel="noopener noreferrer" className="price-source-item">
               <span className="ps-supplier">{s.supplier}</span>
               <span className="ps-partno">{s.partNumber}</span>
               <span className="ps-price">{s.currency} {s.price.toFixed(2)}</span>
@@ -181,13 +187,15 @@ export default function BOMPanel({ bom }: BOMPanelProps) {
                 )}
                 {hasModel3d && (
                   <td style={{ textAlign: 'center' }}>
-                    {item.model3dUrl ? (
-                      <a href={item.model3dUrl} target="_blank" rel="noopener noreferrer" className="bom-model3d-link" title="3D Model">
-                        🧊
-                      </a>
-                    ) : (
-                      <span className="bom-na">—</span>
-                    )}
+                    {(() => {
+                      const model3d = item.model3dUrl ? safeExternalUrl(item.model3dUrl) : '';
+                      if (!model3d) return <span className="bom-na">—</span>;
+                      return (
+                        <a href={model3d} target="_blank" rel="noopener noreferrer" className="bom-model3d-link" title="3D Model">
+                          🧊
+                        </a>
+                      );
+                    })()}
                   </td>
                 )}
                 <td style={{ textAlign: 'right' }}>${item.price.toFixed(2)}</td>

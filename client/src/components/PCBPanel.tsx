@@ -99,15 +99,43 @@ export default function PCBPanel({ pcb, standalone = true }: PCBPanelProps) {
 
   const vbW = pcb.width + 40;
   const vbH = pcb.height + 40;
-  const tracesByLayer = useMemo(() => {
-    const top: PCBTrace[] = [];
-    const bottom: PCBTrace[] = [];
-    pcb.traces.forEach(tr => {
-      if (tr.layer === 'top') top.push(tr);
-      else bottom.push(tr);
+
+  /** 按层分组的元件（避免渲染时重复 filter） */
+  const componentsByLayer = useMemo(() => {
+    const top: PCBComponent[] = [];
+    const bottom: PCBComponent[] = [];
+    (pcb.components || []).forEach(c => {
+      if (c.layer === 'top') top.push(c);
+      else bottom.push(c);
     });
     return { top, bottom };
-  }, [pcb.traces]);
+  }, [pcb.components]);
+
+  /** 解析好端点的走线（无效端点一次过滤，避免渲染时对每个 trace 重复 find） */
+  const tracesByLayer = useMemo(() => {
+    const resolve = (traces: PCBTrace[]) =>
+      traces
+        .map(tr => {
+          const [fromC] = tr.from.split(':');
+          const [toC] = tr.to.split(':');
+          const fComp = pcb.components.find(c => c.id === fromC);
+          const tComp = pcb.components.find(c => c.id === toC);
+          if (!fComp || !tComp) return null;
+          return {
+            tr,
+            x1: fComp.x + fComp.width / 2,
+            y1: fComp.y + fComp.height / 2,
+            x2: tComp.x + tComp.width / 2,
+            y2: tComp.y + tComp.height / 2,
+          };
+        })
+        .filter((v): v is { tr: PCBTrace; x1: number; y1: number; x2: number; y2: number } => v !== null);
+
+    return {
+      top: resolve((pcb.traces || []).filter(tr => tr.layer === 'top')),
+      bottom: resolve((pcb.traces || []).filter(tr => tr.layer === 'bottom')),
+    };
+  }, [pcb.traces, pcb.components]);
 
   if (!pcb.components?.length && !pcb.traces?.length) {
     if (!standalone) return null;
@@ -172,74 +200,38 @@ export default function PCBPanel({ pcb, standalone = true }: PCBPanelProps) {
 
           {/* Bottom traces */}
           <rect x={0} y={0} width={pcb.width} height={pcb.height} fill="url(#gridBottom)" opacity={0.4} />
-          {tracesByLayer.bottom
-            .filter(tr => {
-              const [fromC] = tr.from.split(':');
-              const [toC] = tr.to.split(':');
-              const fComp = pcb.components.find(c => c.id === fromC);
-              const tComp = pcb.components.find(c => c.id === toC);
-              return fComp && tComp;
-            })
-            .map((tr, i) => {
-              const [fromC] = tr.from.split(':');
-              const [toC] = tr.to.split(':');
-              const fComp = pcb.components.find(c => c.id === fromC)!;
-              const tComp = pcb.components.find(c => c.id === toC)!;
-              const x1 = fComp.x + fComp.width / 2;
-              const y1 = fComp.y + fComp.height / 2;
-              const x2 = tComp.x + tComp.width / 2;
-              const y2 = tComp.y + tComp.height / 2;
-              return (
-                <line key={`trb-${i}`} x1={x1} y1={y1} x2={x2} y2={y2}
-                  stroke={tr.color || '#6a8a6a'} strokeWidth={tr.width || 0.5}
-                  strokeDasharray="4,3" opacity={0.7}
-                >
-                  <title>{`${tr.from} → ${tr.to} (bottom)`}</title>
-                </line>
-              );
-            })}
+          {tracesByLayer.bottom.map(({ tr, x1, y1, x2, y2 }, i) => (
+            <line key={`trb-${i}`} x1={x1} y1={y1} x2={x2} y2={y2}
+              stroke={tr.color || '#6a8a6a'} strokeWidth={tr.width || 0.5}
+              strokeDasharray="4,3" opacity={0.7}
+            >
+              <title>{`${tr.from} → ${tr.to} (bottom)`}</title>
+            </line>
+          ))}
 
           {/* Bottom components */}
-          {pcb.components.filter(c => c.layer === 'bottom').map(comp => (
+          {componentsByLayer.bottom.map(comp => (
             <g key={comp.id}>{renderPads(comp)}</g>
           ))}
-          {pcb.components.filter(c => c.layer === 'bottom').map(comp => (
+          {componentsByLayer.bottom.map(comp => (
             <g key={`body-${comp.id}`}>{renderBody(comp)}</g>
           ))}
 
           {/* Top traces */}
           <rect x={0} y={0} width={pcb.width} height={pcb.height} fill="url(#gridTop)" opacity={0.4} />
-          {tracesByLayer.top
-            .filter(tr => {
-              const [fromC] = tr.from.split(':');
-              const [toC] = tr.to.split(':');
-              const fComp = pcb.components.find(c => c.id === fromC);
-              const tComp = pcb.components.find(c => c.id === toC);
-              return fComp && tComp;
-            })
-            .map((tr, i) => {
-              const [fromC] = tr.from.split(':');
-              const [toC] = tr.to.split(':');
-              const fComp = pcb.components.find(c => c.id === fromC)!;
-              const tComp = pcb.components.find(c => c.id === toC)!;
-              const x1 = fComp.x + fComp.width / 2;
-              const y1 = fComp.y + fComp.height / 2;
-              const x2 = tComp.x + tComp.width / 2;
-              const y2 = tComp.y + tComp.height / 2;
-              return (
-                <line key={`trt-${i}`} x1={x1} y1={y1} x2={x2} y2={y2}
-                  stroke={tr.color || '#6aaa6a'} strokeWidth={tr.width || 0.5}
-                >
-                  <title>{`${tr.from} → ${tr.to} (top)`}</title>
-                </line>
-              );
-            })}
+          {tracesByLayer.top.map(({ tr, x1, y1, x2, y2 }, i) => (
+            <line key={`trt-${i}`} x1={x1} y1={y1} x2={x2} y2={y2}
+              stroke={tr.color || '#6aaa6a'} strokeWidth={tr.width || 0.5}
+            >
+              <title>{`${tr.from} → ${tr.to} (top)`}</title>
+            </line>
+          ))}
 
           {/* Top components */}
-          {pcb.components.filter(c => c.layer === 'top').map(comp => (
+          {componentsByLayer.top.map(comp => (
             <g key={comp.id}>{renderPads(comp)}</g>
           ))}
-          {pcb.components.filter(c => c.layer === 'top').map(comp => (
+          {componentsByLayer.top.map(comp => (
             <g key={`body-${comp.id}`}>{renderBody(comp)}</g>
           ))}
 

@@ -10,6 +10,7 @@ interface IndustrialNavbarProps {
   onDownload?: () => void;
   onPublish?: () => void;
   onEnrichWiring?: () => void;
+  enriching?: boolean;
   onPdfDownload?: () => void;
   onGenerateDoc?: () => void;
   onDelete?: () => void;
@@ -25,6 +26,7 @@ export default function IndustrialNavbar({
   onDownload,
   onPublish,
   onEnrichWiring,
+  enriching,
   onPdfDownload,
   onGenerateDoc,
   onDelete,
@@ -75,7 +77,9 @@ export default function IndustrialNavbar({
 
       <div className="nav-right">
         {showWiringAction ? (
-          <button className="btn-ind btn-ind-cyan" onClick={onEnrichWiring}>{t('industrial.navbar.enrichWiring')}</button>
+          <button className="btn-ind btn-ind-cyan" onClick={onEnrichWiring} disabled={enriching}>
+            {enriching ? '…' : t('industrial.navbar.enrichWiring')}
+          </button>
         ) : showDocActions ? (
           <>
             <button className="btn-ind btn-ind-primary" onClick={onPdfDownload}>{t('industrial.navbar.pdfDownload')}</button>

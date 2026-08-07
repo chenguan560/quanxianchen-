@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { Part } from '../types';
 import SafeImage from './SafeImage';
+import { safeExternalUrl } from '../utils/safeUrl';
 
 // 各平台图片防盗链 Referer 白名单（proxyImage 附加 ref 后由服务端代理请求）
 const SOURCE_REFS: Record<string, string> = {
@@ -105,14 +106,20 @@ export default function PartPanel({ part, bomItems }: PartPanelProps) {
                 <div className="alternative-price">
                   {source.currency}{source.price.toFixed(2)}
                   <br />
-                  <a
-                    href={source.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{ fontSize: '0.8em' }}
-                  >
-                    {t('panel.viewSource', '查看')}
-                  </a>
+                  {(() => {
+                    const safeUrl = safeExternalUrl(source.url);
+                    if (!safeUrl) return null;
+                    return (
+                      <a
+                        href={safeUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ fontSize: '0.8em' }}
+                      >
+                        {t('panel.viewSource', '查看')}
+                      </a>
+                    );
+                  })()}
                 </div>
               </div>
             ))}

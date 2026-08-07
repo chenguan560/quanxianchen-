@@ -702,6 +702,8 @@ export default function BlueprintGenerator({
         {/* View mode selector */}
         <div style={{ position: 'relative' }}>
           <button
+            data-testid="view-menu-toggle"
+            aria-expanded={viewMenuOpen}
             onClick={() => setViewMenuOpen(!viewMenuOpen)}
             style={{
               background: themeStyles.titleBlockBg,
@@ -734,6 +736,7 @@ export default function BlueprintGenerator({
               {(['isometric', 'top', 'front', 'side'] as ViewMode[]).map(mode => (
                 <div
                   key={mode}
+                  data-view-mode={mode}
                   onClick={() => { setCurrentView(mode); setViewMenuOpen(false); onViewModeChange?.(mode); }}
                   style={{
                     padding: '6px 12px',
