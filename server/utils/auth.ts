@@ -38,7 +38,16 @@ function writeUsers(users: StoredUser[]): void {
 
 // ===== JWT =====
 
-const JWT_SECRET = process.env.JWT_SECRET || 'hardwareforge-dev-secret-do-not-use-in-production';
+// 生产环境禁止使用公开的硬编码回退密钥，否则任何人可伪造任意用户 token 绕过认证。
+// 开发环境缺失时使用回退值并打印警告，便于本地快速启动。
+const DEV_JWT_SECRET = 'hardwareforge-dev-secret-do-not-use-in-production';
+const JWT_SECRET = process.env.JWT_SECRET || (() => {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('[auth] JWT_SECRET 必须在生产环境显式配置，拒绝启动（防止伪造 token）');
+  }
+  console.warn('[auth] WARNING: JWT_SECRET 未配置，使用开发用回退密钥，请勿用于生产环境');
+  return DEV_JWT_SECRET;
+})();
 const JWT_EXPIRES_IN = '7d';
 
 export function signToken(userId: string, email: string): string {
@@ -82,7 +91,8 @@ export function findUserById(id: string): StoredUser | undefined {
 export function createUser(data: {
   username: string;
   email: string;
-  password?: string;
+  /** 必须是已经过 hashPassword 的 bcrypt 哈希（如 $2a$/$2b$/$2y$ 开头），调用方不得传明文密码 */
+  passwordHash?: string;
   githubId?: string;
   avatar?: string;
 }): StoredUser {
@@ -95,10 +105,12 @@ export function createUser(data: {
     createdAt: new Date().toISOString(),
   };
 
-  if (data.password) {
-    // 同步 bcrypt hash — 注册流程已 await，此处仅存储
-    // 注意：createUser 被 register 调用时 password 已 hash 完成
-    newUser.passwordHash = data.password;
+  if (data.passwordHash) {
+    // 防御性校验：防止调用方误传明文密码直接落盘
+    if (!/^\$2[aby]\$\d{2}\$/.test(data.passwordHash)) {
+      throw new Error('[auth] createUser: passwordHash 必须是 bcrypt 哈希（$2a$/$2b$/$2y$ 开头），拒绝存储明文密码');
+    }
+    newUser.passwordHash = data.passwordHash;
   }
   if (data.githubId) newUser.githubId = data.githubId;
   if (data.avatar) newUser.avatar = data.avatar;

@@ -41,6 +41,7 @@ function requestTimeoutMs(): number {
 
 /**
  * 单次抓取尝试。返回 null 表示本次失败（网络错误 / 超时 / 非 2xx / 上游 success=false / 空内容）。
+ * 失败会记录上下文（URL、状态码、原因）到 stderr，便于排查 Firecrawl 配置/网络问题。
  */
 async function scrapeAttempt(url: string): Promise<string | null> {
   const controller = new AbortController();
@@ -55,16 +56,28 @@ async function scrapeAttempt(url: string): Promise<string | null> {
       body: JSON.stringify({ url, formats: ['html'] }),
       signal: controller.signal,
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      console.error(`[firecrawl] scrape failed: ${url} → HTTP ${res.status} ${res.statusText}`);
+      return null;
+    }
     const data = (await res.json()) as {
       success?: boolean;
       html?: string; // 旧版：内容在顶层
       data?: { html?: string }; // 新版：内容包在 data 内
     };
-    if (!data.success) return null;
+    if (!data.success) {
+      console.error(`[firecrawl] scrape failed: ${url} → 上游返回 success=false`);
+      return null;
+    }
     const html = data.data?.html ?? data.html ?? '';
-    return html.trim().length > 0 ? html : null;
-  } catch {
+    if (html.trim().length === 0) {
+      console.error(`[firecrawl] scrape failed: ${url} → 返回内容为空`);
+      return null;
+    }
+    return html;
+  } catch (err) {
+    const reason = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+    console.error(`[firecrawl] scrape failed: ${url} → ${reason}`);
     return null;
   } finally {
     clearTimeout(timer);

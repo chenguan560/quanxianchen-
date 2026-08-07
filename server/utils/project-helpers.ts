@@ -20,10 +20,12 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f
 const fileLocks = new Map<string, Promise<void>>();
 
 /**
- * 对指定 id 执行加锁的写操作，同一时间仅一个写操作在进行。
- * 写操作完成后自动解锁。
+ * 对指定 id 执行加锁操作，同一时间仅一个操作在进行。
+ * 锁覆盖整个「读-改-写」序列时才能根除 TOCTOU 竞态：
+ * 并发请求若各自基于旧快照写回，后写者会覆盖先写者。
+ * 操作完成后自动解锁。
  */
-async function withLock<T>(id: string, fn: () => T | Promise<T>): Promise<T> {
+export async function withProjectLock<T>(id: string, fn: () => T | Promise<T>): Promise<T> {
   while (fileLocks.has(id)) {
     await fileLocks.get(id);
   }
@@ -36,6 +38,15 @@ async function withLock<T>(id: string, fn: () => T | Promise<T>): Promise<T> {
     fileLocks.delete(id);
     unlock!();
   }
+}
+
+/** 校验 UUID 并直接写盘（不加锁；由调用方决定是否处于锁内） */
+function writeProjectFile(project: HardwareProject): void {
+  if (!UUID_RE.test(project.id)) {
+    throw new Error(`Invalid project ID format: ${project.id}`);
+  }
+  const filePath = path.join(DATA_DIR, `${project.id}.json`);
+  fs.writeFileSync(filePath, JSON.stringify(project, null, 2), 'utf-8');
 }
 
 // ===== 基础 CRUD =====
@@ -55,13 +66,7 @@ export function readProject(id: string): HardwareProject | null {
 
 /** 保存项目到磁盘（校验 UUID 防止路径穿越，自动加文件锁防竞态） */
 export async function saveProject(project: HardwareProject): Promise<void> {
-  if (!UUID_RE.test(project.id)) {
-    throw new Error(`Invalid project ID format: ${project.id}`);
-  }
-  await withLock(project.id, () => {
-    const filePath = path.join(DATA_DIR, `${project.id}.json`);
-    fs.writeFileSync(filePath, JSON.stringify(project, null, 2), 'utf-8');
-  });
+  await withProjectLock(project.id, () => writeProjectFile(project));
 }
 
 /** 同步顶层字段到当前版本 */
@@ -95,7 +100,9 @@ export function cloneCurrentVersionData(project: HardwareProject) {
 
 // ===== 版本创建 =====
 
-/** 用数据对象创建新版本并加入项目 */
+/** 用数据对象创建新版本并加入项目。
+ *  整个「重读-修改-写回」在项目锁内完成：并发请求不会基于同一旧快照互相覆盖，
+ *  后到的请求会基于锁内最新数据追加版本，返回的项目对象同步为最新内容。 */
 export async function createNewVersion(
   project: HardwareProject,
   data: {
@@ -116,34 +123,50 @@ export async function createNewVersion(
     versionLabel?: string;
   }
 ): Promise<ProjectVersion> {
-  const currentVersion = project.versions[project.currentVersionIndex];
-  const now = new Date().toISOString();
-  const verNum = project.versions.length + 1;
+  return withProjectLock(project.id, async () => {
+    // 锁内重读磁盘最新数据（可能已被并发请求推进），避免基于旧快照覆盖
+    const latest = readProject(project.id) ?? project;
+    const currentVersion = latest.versions[latest.currentVersionIndex];
+    const now = new Date().toISOString();
+    const verNum = latest.versions.length + 1;
 
-  const newVersion: ProjectVersion = {
-    versionId: uuidv4(),
-    versionLabel: overrides?.versionLabel || `v${verNum}.0`,
-    createdAt: now,
-    prompt: overrides?.prompt || '',
-    parentVersionId: overrides?.parentVersionId !== undefined ? overrides.parentVersionId : (currentVersion?.versionId || null),
-    modificationDescription: overrides?.modificationDescription || '',
-    affectedModules: overrides?.affectedModules || [],
-    info: JSON.parse(JSON.stringify(data.info)),
-    bom: JSON.parse(JSON.stringify(data.bom)),
-    wiring: JSON.parse(JSON.stringify(data.wiring)),
-    mech: JSON.parse(JSON.stringify(data.mech)),
-    instructions: JSON.parse(JSON.stringify(data.instructions)),
-    part: JSON.parse(JSON.stringify(data.part)),
-    pcb: data.pcb ? JSON.parse(JSON.stringify(data.pcb)) : undefined,
-    firmware: data.firmware ? JSON.parse(JSON.stringify(data.firmware)) : undefined,
-  };
+    const newVersion: ProjectVersion = {
+      versionId: uuidv4(),
+      versionLabel: overrides?.versionLabel || `v${verNum}.0`,
+      createdAt: now,
+      prompt: overrides?.prompt || '',
+      parentVersionId: overrides?.parentVersionId !== undefined ? overrides.parentVersionId : (currentVersion?.versionId || null),
+      modificationDescription: overrides?.modificationDescription || '',
+      affectedModules: overrides?.affectedModules || [],
+      info: JSON.parse(JSON.stringify(data.info)),
+      bom: JSON.parse(JSON.stringify(data.bom)),
+      wiring: JSON.parse(JSON.stringify(data.wiring)),
+      mech: JSON.parse(JSON.stringify(data.mech)),
+      instructions: JSON.parse(JSON.stringify(data.instructions)),
+      part: JSON.parse(JSON.stringify(data.part)),
+      pcb: data.pcb ? JSON.parse(JSON.stringify(data.pcb)) : undefined,
+      firmware: data.firmware ? JSON.parse(JSON.stringify(data.firmware)) : undefined,
+    };
 
-  project.versions.push(newVersion);
-  project.currentVersionIndex = project.versions.length - 1;
-  syncTopLevelFields(project);
-  await saveProject(project);
+    latest.versions.push(newVersion);
+    latest.currentVersionIndex = latest.versions.length - 1;
+    syncTopLevelFields(latest);
+    writeProjectFile(latest);
 
-  return newVersion;
+    // 同步调用方持有的对象，保证响应体返回最新数据
+    project.versions = latest.versions;
+    project.currentVersionIndex = latest.currentVersionIndex;
+    project.info = latest.info;
+    project.bom = latest.bom;
+    project.wiring = latest.wiring;
+    project.mech = latest.mech;
+    project.instructions = latest.instructions;
+    project.part = latest.part;
+    project.pcb = latest.pcb;
+    project.firmware = latest.firmware;
+
+    return newVersion;
+  });
 }
 
 /** 从 prompt 自动生成修改描述摘要 */

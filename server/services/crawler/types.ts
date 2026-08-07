@@ -36,21 +36,36 @@ export interface FieldRule {
   multiple?: boolean;
 }
 
-/** 分页配置（等价 Scrapy-mcp crawl 工具的 pagination 参数） */
-export interface PaginationConfig {
-  type: 'next_link' | 'url_pattern' | 'none';
-  /** next_link 模式：下一页链接选择器（CSS/XPath） */
-  selector?: string;
-  /** url_pattern 模式：含 {page} 占位符的 URL 模板 */
-  url_pattern?: string;
-  /** url_pattern 起始页（默认 1，从第 2 页开始抓） */
-  start_page?: number;
-  /** 最多抓取多少页（含起始页） */
-  max_pages?: number;
+/** 分页配置（判别联合：按 type 约束各自依赖字段，避免无效组合） */
+export type PaginationConfig =
+  | { type: 'none' }
+  | {
+      type: 'next_link';
+      /** next_link 模式：下一页链接选择器（CSS/XPath） */
+      selector: string;
+      /** 最多抓取多少页（含起始页） */
+      max_pages?: number;
+    }
+  | {
+      type: 'url_pattern';
+      /** url_pattern 模式：含 {page} 占位符的 URL 模板 */
+      url_pattern: string;
+      /** url_pattern 起始页（默认 1，从第 2 页开始抓） */
+      start_page?: number;
+      /** 最多抓取多少页（含起始页） */
+      max_pages?: number;
+    };
+
+/** 抓取通用选项（SpiderConfig 与 SearchAndCrawlConfig 共用） */
+export interface CrawlCommonOptions {
+  /** 自定义请求头 */
+  request_headers?: Record<string, string>;
+  /** 请求间隔毫秒（默认 800，限速防封） */
+  delay_ms?: number;
 }
 
 /** 蜘蛛配置（等价 Scrapy-mcp 的 YAML spider 文件） */
-export interface SpiderConfig {
+export interface SpiderConfig extends CrawlCommonOptions {
   /** 蜘蛛名称（listSpiders 返回） */
   name: string;
   /** 起始 URL 列表 */
@@ -63,16 +78,12 @@ export interface SpiderConfig {
   fields?: Record<string, FieldRule>;
   /** 分页配置 */
   pagination?: PaginationConfig;
-  /** 自定义请求头 */
-  request_headers?: Record<string, string>;
   /** 单次爬取最多页数（默认 10） */
   max_pages?: number;
   /** 最大链接深度（默认 2） */
   max_depth?: number;
   /** 最多条目数（默认 100） */
   max_items?: number;
-  /** 请求间隔毫秒（默认 800，限速防封） */
-  delay_ms?: number;
 }
 
 /** 爬取统计（等价 Scrapy-mcp CrawlResult.stats） */
@@ -101,7 +112,7 @@ export interface CrawledPage {
 }
 
 /** 搜索并爬取详情页的配置（等价 Scrapy-mcp search_and_crawl 工具） */
-export interface SearchAndCrawlConfig {
+export interface SearchAndCrawlConfig extends CrawlCommonOptions {
   /** 搜索 URL 模板，{query} 或 {q} 会被关键词替换 */
   search_url: string;
   /** 搜索关键词 */
@@ -118,10 +129,6 @@ export interface SearchAndCrawlConfig {
   max_results?: number;
   /** 是否抓取每个详情页（false = 只返回搜索列表） */
   crawl_each_result?: boolean;
-  /** 自定义请求头 */
-  request_headers?: Record<string, string>;
-  /** 请求间隔毫秒 */
-  delay_ms?: number;
 }
 
 /** 单页抓取结果（等价 Scrapy-mcp scrape_page 工具） */

@@ -4,12 +4,13 @@
 
 import { Router, Request, Response } from 'express';
 import { readProject } from '../utils/project-helpers.js';
+import { requireAuth } from '../middleware/auth.js';
 import PDFDocument from 'pdfkit';
 
 const router = Router();
 
 // GET /api/projects/:id/export?format=json|html|markdown
-router.get('/:id/export', (req: Request, res: Response) => {
+router.get('/:id/export', requireAuth, (req: Request, res: Response) => {
   try {
     const project = readProject(req.params.id);
     if (!project) {
@@ -30,7 +31,7 @@ router.get('/:id/export', (req: Request, res: Response) => {
       case 'json': {
         const jsonStr = JSON.stringify(project, null, 2);
         res.setHeader('Content-Type', 'application/json');
-        res.setHeader('Content-Disposition', `attachment; filename="hardwareforge-${project.id}.json"`);
+        res.setHeader('Content-Disposition', `attachment; filename="hardwareforge-${(req.params.id || '').replace(/[^\w.-]/g, '_').slice(0, 64)}.json"`);
         res.send(jsonStr);
         return;
       }
@@ -38,7 +39,7 @@ router.get('/:id/export', (req: Request, res: Response) => {
       case 'html': {
         const html = generateHtmlExport(project, version);
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
-        res.setHeader('Content-Disposition', `attachment; filename="hardwareforge-${project.id}.html"`);
+        res.setHeader('Content-Disposition', `attachment; filename="hardwareforge-${(req.params.id || '').replace(/[^\w.-]/g, '_').slice(0, 64)}.html"`);
         res.send(html);
         return;
       }
@@ -46,7 +47,7 @@ router.get('/:id/export', (req: Request, res: Response) => {
       case 'markdown': {
         const md = generateMarkdownExport(project, version);
         res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
-        res.setHeader('Content-Disposition', `attachment; filename="hardwareforge-${project.id}.md"`);
+        res.setHeader('Content-Disposition', `attachment; filename="hardwareforge-${(req.params.id || '').replace(/[^\w.-]/g, '_').slice(0, 64)}.md"`);
         res.send(md);
         return;
       }
@@ -54,7 +55,7 @@ router.get('/:id/export', (req: Request, res: Response) => {
       case 'pdf': {
         const doc = new PDFDocument({ margin: 50, size: 'A4' });
         res.setHeader('Content-Type', 'application/pdf');
-        res.setHeader('Content-Disposition', `attachment; filename="hardwareforge-${project.id}.pdf"`);
+        res.setHeader('Content-Disposition', `attachment; filename="hardwareforge-${(req.params.id || '').replace(/[^\w.-]/g, '_').slice(0, 64)}.pdf"`);
         doc.pipe(res);
         generatePdfExport(doc, project, version);
         doc.end();
@@ -77,7 +78,7 @@ router.get('/:id/export', (req: Request, res: Response) => {
 // 返回可直接在浏览器中查看的 HTML 设计文档
 // ============================================================
 
-router.post('/:id/generate-doc', (req: Request, res: Response) => {
+router.post('/:id/generate-doc', requireAuth, (req: Request, res: Response) => {
   try {
     const project = readProject(req.params.id);
     if (!project) {
@@ -93,7 +94,7 @@ router.post('/:id/generate-doc', (req: Request, res: Response) => {
 
     const html = generateFormalDocument(project, version);
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.setHeader('Content-Disposition', `inline; filename="design-doc-${project.id}.html"`);
+    res.setHeader('Content-Disposition', `inline; filename="design-doc-${(req.params.id || '').replace(/[^\w.-]/g, '_').slice(0, 64)}.html"`);
     res.send(html);
   } catch (error: any) {
     console.error('[generate-doc] Error:', error);

@@ -7,10 +7,8 @@ import { sleep } from './downloader.js';
 
 /** 域级限速状态 */
 interface DomainState {
-  /** 上次请求完成时间戳 */
+  /** 上次请求开始时间戳 */
   lastRequestAt: number;
-  /** 请求计数（用于探测） */
-  count: number;
 }
 
 export interface SchedulerOptions {
@@ -29,7 +27,6 @@ export interface SchedulerOptions {
 export class Scheduler {
   private queue: string[] = [];
   private seen = new Set<string>();
-  private active = 0;
   private readonly options: Required<SchedulerOptions>;
   private readonly domains = new Map<string, DomainState>();
   private lastGlobalAt = 0;
@@ -76,7 +73,7 @@ export class Scheduler {
     return this.queue.length;
   }
 
-  /** 等待限速条件满足 */
+  /** 等待限速条件满足，并在请求发出前立即占位（基于请求开始时刻限速） */
   private async throttle(url: string): Promise<void> {
     const host = this.hostOf(url);
     const { delayPerDomainMs, minIntervalMs } = this.options;
@@ -92,6 +89,11 @@ export class Scheduler {
       const wait = this.lastGlobalAt + minIntervalMs - Date.now();
       if (wait > 0) await sleep(wait);
     }
+    // 预约时隙：等待完成后立即占位。即使 worker 失败或后续并发 pump 同时通过，
+    // 后续请求也会基于“请求开始时刻”计算间隔，避免首批并发同时放行。
+    const now = Date.now();
+    if (host) this.domains.set(host, { lastRequestAt: now });
+    this.lastGlobalAt = now;
   }
 
   /** 运行任务直到队列耗尽；返回每个任务结果（含错误标记） */
@@ -103,23 +105,19 @@ export class Scheduler {
       for (;;) {
         const url = this.queue.shift();
         if (url === undefined) return;
-        this.active++;
         try {
           await this.throttle(url);
-          const host = this.hostOf(url);
           const data = await worker(url);
-          if (host) this.domains.set(host, { lastRequestAt: Date.now(), count: (this.domains.get(host)?.count ?? 0) + 1 });
-          this.lastGlobalAt = Date.now();
           results.push({ url, ok: true, data });
         } catch (err) {
           results.push({ url, ok: false, error: err instanceof Error ? err.message : String(err) });
-        } finally {
-          this.active--;
         }
       }
     };
 
-    await Promise.all(Array.from({ length: Math.min(concurrency, Math.max(1, this.queue.length)) }, () => pump()));
+    // 固定启动 concurrency 个 pump：若初始队列很短（如 1 个 URL），
+    // 后续 push 的新 URL 也能被并发处理，而不是被初始队列长度限制。
+    await Promise.all(Array.from({ length: Math.max(1, concurrency) }, () => pump()));
     return results;
   }
 }

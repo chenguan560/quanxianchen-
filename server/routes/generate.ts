@@ -74,24 +74,34 @@ router.post('/', generateLimiter, validate(generateSchema), async (req: Request,
     const filePath = path.join(DATA_DIR, `${project.id}.json`);
     fs.writeFileSync(filePath, JSON.stringify(project, null, 2), 'utf-8');
 
-    auditLog({
-      timestamp: now,
-      action: 'AI_GENERATE',
-      result: 'SUCCESS',
-      resourceId: project.id,
-      detail: `Prompt: "${prompt.substring(0, 80)}..."`,
-      duration: Date.now() - startTime,
-    });
+    try {
+      auditLog({
+        timestamp: now,
+        action: 'AI_GENERATE',
+        result: 'SUCCESS',
+        resourceId: project.id,
+        detail: `Prompt: "${prompt.substring(0, 80)}..."`,
+        duration: Date.now() - startTime,
+      });
+    } catch (logError) {
+      // 审计日志写入失败不能掩盖主流程结果
+      console.error('[generate] auditLog failed:', logError);
+    }
 
     res.json({ success: true, project });
   } catch (error: any) {
-    auditLog({
-      timestamp: new Date().toISOString(),
-      action: 'AI_GENERATE',
-      result: 'FAILURE',
-      detail: error.message,
-      duration: Date.now() - startTime,
-    });
+    try {
+      auditLog({
+        timestamp: new Date().toISOString(),
+        action: 'AI_GENERATE',
+        result: 'FAILURE',
+        detail: error.message,
+        duration: Date.now() - startTime,
+      });
+    } catch (logError) {
+      // 审计日志写入失败不能掩盖原始错误
+      console.error('[generate] auditLog failed:', logError);
+    }
     console.error('[generate] Error:', error);
     res.status(500).json({
       success: false,

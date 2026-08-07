@@ -102,20 +102,24 @@ async function scrapeChinaPlatform(q: string, platform: string, _limit = 20): Pr
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 8000);
 
-    const res = await fetch(searchUrl, {
-      signal: controller.signal,
-      headers: {
-        'User-Agent': randomUA(),
-        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-        'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
-      },
-    });
+    try {
+      const res = await fetch(searchUrl, {
+        signal: controller.signal,
+        headers: {
+          'User-Agent': randomUA(),
+          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+          'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
+        },
+      });
 
-    clearTimeout(timeout);
-
-    if (res.ok) {
-      const html = await res.text();
-      liveResults = parseChinaResults(cheerio.load(html), platform, q);
+      // 响应体读取也在超时计时器内完成：clearTimeout 放在 finally，
+      // 避免 body 读取不受 8 秒超时约束导致整体耗时失控
+      if (res.ok) {
+        const html = await res.text();
+        liveResults = parseChinaResults(cheerio.load(html), platform, q);
+      }
+    } finally {
+      clearTimeout(timeout);
     }
   } catch {
     // 实时抓取失败 → 使用兜底数据
@@ -192,6 +196,22 @@ export interface PartSearchOptions {
 }
 
 /**
+ * 查询分词（中英文混合）：把每个 token 拆成 ASCII 词块 + 连续中文字符串。
+ * 例：`M3螺丝` → ['m3', '螺丝']；`ESP32开发板` → ['esp32', '开发板']。
+ * 避免混合写法被当作单一 token 而永远匹配不上兜底数据。
+ */
+function tokenizeQuery(query: string): string[] {
+  const tokens: string[] = [];
+  // 按空格/逗号先粗切，再按中英文边界细拆
+  for (const raw of query.toLowerCase().split(/[\s,，]+/)) {
+    if (!raw) continue;
+    const parts = raw.match(/[a-z0-9][a-z0-9.\-]*|[\u4e00-\u9fff]+/g);
+    if (parts) tokens.push(...parts);
+  }
+  return tokens;
+}
+
+/**
  * 搜索零部件，支持多平台。
  * 策略：Amazon 实时抓取 → 中国平台尝试抓取 → 本地兜底
  */
@@ -256,7 +276,7 @@ export async function searchParts(options: PartSearchOptions): Promise<PartSearc
     const isFastenerQuery = /m[0-9]|screw|bolt|nut|washer|standoff|螺丝|螺栓|螺母|垫圈/.test(trimmedQuery);
     const fallbackPool = isFastenerQuery ? FALLBACK_FASTENERS : [...FALLBACK_PARTS, ...FALLBACK_FASTENERS];
 
-    const queryWords = trimmedQuery.toLowerCase().split(/[\s,，]+/).filter(Boolean);
+    const queryWords = tokenizeQuery(trimmedQuery);
 
     const matched = fallbackPool.filter(part => {
       const title = part.title.toLowerCase();
@@ -291,14 +311,15 @@ export async function searchParts(options: PartSearchOptions): Promise<PartSearc
 }
 
 /**
- * 根据 BOM 项批量获取零部件数据
+ * 根据 BOM 项批量获取零部件数据（并发限制 4，按入参顺序返回）
  */
 export async function enrichBomWithParts(
   bomItems: Array<{ id: string; name: string; category?: string }>
 ): Promise<Record<string, PartSource[]>> {
   const result: Record<string, PartSource[]> = {};
+  const CONCURRENCY = 4;
 
-  for (const item of bomItems) {
+  const worker = async (item: { id: string; name: string; category?: string }) => {
     try {
       const searchRes = await searchParts({
         q: item.name,
@@ -312,6 +333,12 @@ export async function enrichBomWithParts(
     } catch {
       // 单个项失败不影响其他
     }
+  };
+
+  // 分批并发执行（每批 CONCURRENCY 个），保持处理顺序与入参一致
+  for (let i = 0; i < bomItems.length; i += CONCURRENCY) {
+    const batch = bomItems.slice(i, i + CONCURRENCY);
+    await Promise.all(batch.map(worker));
   }
 
   return result;

@@ -5,12 +5,13 @@
 // ============================================================
 
 import * as cheerio from 'cheerio';
+import type { AnyNode, Element } from 'domhandler';
 import type { FieldRule, FieldTransform } from './types.js';
 import { isXPath, xpathToCss } from './xpath.js';
 
 type CheerioAPI = cheerio.CheerioAPI;
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type CheerioEl = any;
+/** DOM 元素（domhandler 类型，替代 any） */
+type CheerioEl = Element;
 
 /** 将 CSS/XPath 统一解析为 CSS（cheerio 只支持 CSS） */
 function resolveSelector(selector: string): string {
@@ -64,8 +65,19 @@ function applyTransforms(value: unknown, transforms: FieldTransform[] | undefine
   return v;
 }
 
+/** 正则来源是爬取规则配置（可能来自外部输入），需做 ReDoS 防护：
+ *  1) 长度上限；2) 拒绝典型的灾难性回溯模式（组内量词 + 组外量词 / 多分支组 + 量词）。 */
+const RE_MAX_LENGTH = 200;
+const RE_NESTED_QUANTIFIER = /\([^)]*(?:[*+]\s*)?[^)]*\)\s*[*+]/;
+
+function isReDosRisky(regex: string): boolean {
+  if (regex.length > RE_MAX_LENGTH) return true;
+  return RE_NESTED_QUANTIFIER.test(regex);
+}
+
 function applyRegex(value: unknown, regex: string): unknown {
   if (typeof value !== 'string' || !value) return value;
+  if (isReDosRisky(regex)) return value; // 风险正则：跳过，保留原值
   try {
     const m = value.match(new RegExp(regex));
     if (!m) return undefined;
@@ -89,9 +101,9 @@ export function extractField(
   baseUrl: string,
 ): unknown {
   const css = resolveSelector(rule.selector);
-  const scope = context === undefined ? $.root() : $(context as any);
-  const matches = scope.find(css);
-  const selected = matches.length > 0 ? matches : (context === undefined ? scope.filter(css) : matches);
+  const root = $.root();
+  const matches = context === undefined ? root.find(css) : $(context).find(css);
+  const selected = matches.length > 0 ? matches : (context === undefined ? root.filter(css) : matches);
 
   let raw: unknown;
 
@@ -129,7 +141,7 @@ function extractSingle(
   baseUrl: string,
 ): unknown {
   if (!el) return undefined;
-  const $el = $(el as any);
+  const $el = $(el);
   switch (rule.type ?? 'text') {
     case 'attr': {
       const v = $el.attr(rule.attr || '');
@@ -271,9 +283,9 @@ export function htmlToMarkdown(html: string): string {
   $('script, style, noscript, template, svg').remove();
   const lines: string[] = [];
 
-  const walk = (el: CheerioEl) => {
-    const $el = $(el as any);
-    const tag = ((el as any).tagName || '').toLowerCase();
+  const walk = (el: Element) => {
+    const $el = $(el);
+    const tag = (el.tagName || '').toLowerCase();
     const isBlock = ['p', 'div', 'section', 'article', 'blockquote', 'ul', 'ol', 'li', 'tr', 'br'].includes(tag);
 
     if (tag === 'h1') { lines.push(`# ${$el.text().trim()}`); return; }
@@ -318,10 +330,10 @@ export function htmlToMarkdown(html: string): string {
 
     // 普通块级：先输出直接文本，再递归子节点
     if (isBlock) {
-      const directText = $el.contents().filter((_, c) => (c as any).type === 'text').text().trim();
+      const directText = $el.contents().filter((_, c) => (c as AnyNode).type === 'text').text().trim();
       if (directText) lines.push(directText);
       if ($el.children().length > 0) {
-        $el.children().each((_, child) => walk(child));
+        $el.children().each((_, child) => walk(child as Element));
       }
       return;
     }
@@ -335,12 +347,12 @@ export function htmlToMarkdown(html: string): string {
 
   let children = $.root().children();
   // cheerio 1.x 会把片段包装成 <html><body>…</body></html>，需下钻到 body
-  const firstTag = (children.first().get(0) as any)?.tagName;
+  const firstTag = children.first().get(0)?.tagName;
   if (children.length === 1 && firstTag === 'html') {
     const body = children.find('body');
     if (body.length) children = body.children();
   }
-  children.each((_, el) => walk(el as any));
+  children.each((_, el) => walk(el as Element));
 
   return lines.filter(l => l !== '' && l !== '\n').join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }

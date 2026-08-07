@@ -111,6 +111,7 @@ describe('extractItem', () => {
 
   it('在容器内提取整条记录', () => {
     const first = $('.item').first().get(0);
+    if (!first) throw new Error('test fixture missing');
     const item = extractItem($, first, fields, BASE);
     expect(item).toEqual({
       title: '商品A',
@@ -121,6 +122,7 @@ describe('extractItem', () => {
 
   it('容器内缺失字段返回 undefined', () => {
     const second = $('.item').eq(1).get(0);
+    if (!second) throw new Error('test fixture missing');
     const item = extractItem($, second, fields, BASE);
     expect(item.url).toBeUndefined();
     expect(item.title).toBe('商品B');

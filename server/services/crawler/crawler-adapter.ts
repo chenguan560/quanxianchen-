@@ -8,6 +8,7 @@
 // ============================================================
 
 import * as cheerio from 'cheerio';
+import type { AnyNode } from 'domhandler';
 import type { PartSource } from '../../../shared/types.js';
 import type { FieldRule, SpiderConfig, SpiderMeta } from './types.js';
 import { scrapeHtml } from '../firecrawl.js';
@@ -152,7 +153,7 @@ function applyFieldTransform(value: string, rule: { transform?: FieldRule['trans
 /** 提取单个条目容器内的所有字段 */
 function extractItemFields(
   $: cheerio.CheerioAPI,
-  $container: cheerio.Cheerio<any>,
+  $container: cheerio.Cheerio<AnyNode>,
   config: SpiderConfig,
 ): RawExtractedItem {
   const item: RawExtractedItem = {};
@@ -183,7 +184,13 @@ function extractItemFields(
       const m = value.match(new RegExp(rule.regex));
       value = m ? (m[1] ?? m[0]) : '';
     }
-    const transformed = applyFieldTransform(value as string, rule);
+    if (Array.isArray(value)) {
+      // list/multiple 数组值：逐元素 strip 后保留非空项，不做单值 transform
+      const cleaned = value.map(v => v.trim()).filter(v => v !== '');
+      if (cleaned.length > 0) item[name] = cleaned;
+      continue;
+    }
+    const transformed = applyFieldTransform(value, rule);
     if (transformed !== '' && !(typeof transformed === 'number' && isNaN(transformed))) {
       item[name] = transformed;
     }

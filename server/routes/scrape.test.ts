@@ -158,10 +158,17 @@ describe("GET /api/scrape/amazon-threads", () => {
 
 
 describe("GET /api/scrape/amazon-threads/categories", () => {
-  it("无需登录即可获取分类列表", async () => {
+  it("未登录时返回 401", async () => {
+    const res = await fetch(`${baseUrl}/api/scrape/amazon-threads/categories`);
+    expect(res.status).toBe(401);
+  });
+
+  it("登录后获取分类列表", async () => {
     vi.mocked(getCategories).mockReturnValue(["M3 Screws", "M4 Screws"]);
 
-    const res = await fetch(`${baseUrl}/api/scrape/amazon-threads/categories`);
+    const res = await fetch(`${baseUrl}/api/scrape/amazon-threads/categories`, {
+      headers: AUTH_HEADER,
+    });
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.success).toBe(true);

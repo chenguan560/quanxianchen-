@@ -28,9 +28,31 @@ export interface DownloadOptions {
   signal?: AbortSignal;
 }
 
+/** 下载错误：带 HTTP 状态码（便于调用方区分 4xx/5xx/网络错误） */
+export class DownloadError extends Error {
+  readonly statusCode?: number;
+
+  constructor(message: string, statusCode?: number) {
+    super(message);
+    this.name = 'DownloadError';
+    this.statusCode = statusCode;
+  }
+}
+
 /** 简单延迟 */
 export function sleep(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+/** 从 content-type 头解析字符集（默认 utf-8；仅识别常见中文编码） */
+function charsetFromContentType(contentType: string): string {
+  const m = /charset\s*=\s*["']?([\w-]+)/i.exec(contentType);
+  if (!m) return 'utf-8';
+  const cs = m[1].toLowerCase();
+  // 常见中文站点编码；TextDecoder 支持 gbk/gb2312/big5（Node 18+ 内置 full-icu）
+  if (cs === 'gbk' || cs === 'gb2312' || cs === 'gb18030' || cs === 'big5') return cs;
+  if (cs === 'utf-8' || cs === 'utf8' || cs === 'iso-8859-1' || cs === 'latin1') return 'utf-8';
+  return 'utf-8';
 }
 
 /** 轮换 UA（按 URL hash 取模，同域请求尽量稳定；fragment 不影响资源，忽略） */
@@ -76,9 +98,7 @@ export async function fetchPage(url: string, options: DownloadOptions = {}): Pro
       });
 
       if (!res.ok) {
-        const err = new Error(`HTTP ${res.status} ${res.statusText}`);
-        (err as any).statusCode = res.status;
-        throw err;
+        throw new DownloadError(`HTTP ${res.status} ${res.statusText}`, res.status);
       }
 
       const contentType = res.headers.get('content-type') || '';
@@ -102,7 +122,7 @@ export async function fetchPage(url: string, options: DownloadOptions = {}): Pro
             }
             if (value) chunks.push(value);
           }
-          body = new TextDecoder('utf-8', { fatal: false }).decode(
+          body = new TextDecoder(charsetFromContentType(contentType), { fatal: false }).decode(
             Buffer.concat(chunks.map(c => Buffer.from(c))),
           );
         } else {
@@ -119,10 +139,14 @@ export async function fetchPage(url: string, options: DownloadOptions = {}): Pro
       };
     } catch (err) {
       lastErr = err instanceof Error ? err : new Error(String(err));
+      // 外部 signal 主动取消：保留原始 AbortError，避免误报为“请求超时”
+      if (lastErr.name === 'AbortError' && options.signal?.aborted) {
+        throw lastErr;
+      }
       if (lastErr.name === 'AbortError') {
         lastErr = new Error(`请求超时（${timeoutMs}ms）: ${url}`);
       }
-      const status = (lastErr as any).statusCode;
+      const status = lastErr instanceof DownloadError ? lastErr.statusCode : undefined;
       if (status && status >= 400 && status < 500 && status !== 429) {
         // 4xx（非限流）重试无意义，直接抛
         throw lastErr;

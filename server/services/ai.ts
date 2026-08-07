@@ -745,6 +745,43 @@ export interface ChatResponse {
   source: 'ai' | 'fallback';
 }
 
+/** 前端聊天历史中的单条消息（与 shared/types.ts 的 ChatMessage 兼容） */
+export interface ChatHistoryItem {
+  role: string;
+  text: string;
+}
+
+/** 最多携带的历史消息条数（超出部分截断，防止 prompt 膨胀） */
+const MAX_HISTORY_ITEMS = 20;
+
+/**
+ * 构建多轮对话消息数组：system + 历史（清洗/截断）+ 当前用户消息。
+ * 前端历史中 AI 回复的 role 为 'ai'（非 OpenAI 的 'assistant'），此处统一映射。
+ */
+function buildChatMessages(
+  contextStr: string,
+  currentMsg: string,
+  history?: ChatHistoryItem[],
+): { role: 'system' | 'user' | 'assistant'; content: string }[] {
+  const messages: { role: 'system' | 'user' | 'assistant'; content: string }[] = [
+    { role: 'system', content: CHAT_SYSTEM_PROMPT },
+  ];
+
+  if (Array.isArray(history)) {
+    for (const item of history.slice(-MAX_HISTORY_ITEMS)) {
+      if (!item || typeof item.text !== 'string' || !item.text.trim()) continue;
+      const role = item.role === 'assistant' || item.role === 'ai' ? 'assistant' : 'user';
+      messages.push({ role, content: sanitizeInput(item.text).slice(0, 4000) });
+    }
+  }
+
+  messages.push({
+    role: 'user',
+    content: `Project context:\n${contextStr}\n\nUser message: ${currentMsg}`,
+  });
+  return messages;
+}
+
 /**
  * 与 AI 对话（带项目上下文）。
  * 如果 API Key 未配置，返回基于规则的兜底回复。
@@ -753,6 +790,7 @@ export async function chatWithAI(
   message: string,
   context?: ChatContext,
   timeoutMs = 60000,
+  history?: ChatHistoryItem[],
 ): Promise<ChatResponse> {
   const sanitizedMsg = sanitizeInput(message);
   const config = getRuntimeConfig();
@@ -775,13 +813,7 @@ export async function chatWithAI(
 
     const response = await client.chat.completions.create({
       model: config.model,
-      messages: [
-        { role: 'system', content: CHAT_SYSTEM_PROMPT },
-        {
-          role: 'user',
-          content: `Project context:\n${contextStr}\n\nUser message: ${sanitizedMsg}`,
-        },
-      ],
+      messages: buildChatMessages(contextStr, sanitizedMsg, history),
       temperature: 0.5,
       max_tokens: config.maxTokens || 2000,
     }, {
@@ -822,6 +854,7 @@ export async function* streamChatWithAI(
   message: string,
   context?: ChatContext,
   timeoutMs = 90000,
+  history?: ChatHistoryItem[],
 ): AsyncGenerator<ChatStreamEvent> {
   const sanitizedMsg = sanitizeInput(message);
   const config = getRuntimeConfig();
@@ -842,13 +875,7 @@ export async function* streamChatWithAI(
 
     const stream = await client.chat.completions.create({
       model: config.model,
-      messages: [
-        { role: 'system', content: CHAT_SYSTEM_PROMPT },
-        {
-          role: 'user',
-          content: `Project context:\n${contextStr}\n\nUser message: ${sanitizedMsg}`,
-        },
-      ],
+      messages: buildChatMessages(contextStr, sanitizedMsg, history),
       temperature: 0.5,
       // 聊天回复限制在 1500 tokens 内，显著加快返回
       max_tokens: Math.min(config.maxTokens || 2000, 1500),

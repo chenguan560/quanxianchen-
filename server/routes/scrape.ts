@@ -96,7 +96,7 @@ router.get('/amazon-threads', requireAuth, async (req: Request, res: Response) =
  * GET /api/scrape/amazon-threads/categories
  * 获取可用分类列表
  */
-router.get('/amazon-threads/categories', (_req: Request, res: Response) => {
+router.get('/amazon-threads/categories', requireAuth, (_req: Request, res: Response) => {
   res.json({
     success: true,
     categories: getCategories(),

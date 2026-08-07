@@ -18,22 +18,50 @@ import type { CircuitSimProject, SimAnalysis } from '../../shared/circuitsim-typ
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(__dirname, '..', 'data');
 
-if (!fs.existsSync(DATA_DIR)) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-}
+// 模块初始化：异步确保数据目录存在（顶层 await，ESM + tsx 支持）
+await fs.promises.mkdir(DATA_DIR, { recursive: true });
 
 const router = Router();
 
-// ===== 工具函数：加载项目 =====
-function loadProject(id: string): CircuitSimProject | null {
-  const filePath = path.join(DATA_DIR, `circuitsim-${id}.json`);
-  if (!fs.existsSync(filePath)) return null;
-  return JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+/** 审计日志写入失败不阻断路由主流程 */
+function safeAuditLog(entry: Parameters<typeof auditLog>[0]): void {
+  try {
+    auditLog(entry);
+  } catch (logError) {
+    console.error('[circuitsim] auditLog failed:', logError);
+  }
 }
 
-function saveProject(project: CircuitSimProject): void {
+// ===== 工具函数：加载/保存项目（异步 + 原子写 + 防路径穿越） =====
+
+/** 项目 ID 白名单：仅允许字母数字与短横线，防止路径穿越 */
+const ID_PATTERN = /^[a-zA-Z0-9-]+$/;
+
+function assertSafeId(id: string): boolean {
+  return typeof id === 'string' && id.length > 0 && id.length <= 64 && ID_PATTERN.test(id);
+}
+
+async function loadProject(id: string): Promise<CircuitSimProject | null> {
+  // 防路径穿越：不合法 ID 直接拒绝
+  if (!assertSafeId(id)) {
+    throw new Error('Invalid project id');
+  }
+  const filePath = path.join(DATA_DIR, `circuitsim-${id}.json`);
+  try {
+    const raw = await fs.promises.readFile(filePath, 'utf-8');
+    return JSON.parse(raw) as CircuitSimProject;
+  } catch (err: any) {
+    if (err?.code === 'ENOENT') return null; // 文件不存在 = 正常缺省
+    throw err; // 读取/解析失败 → 交路由统一处理
+  }
+}
+
+async function saveProject(project: CircuitSimProject): Promise<void> {
   const filePath = path.join(DATA_DIR, `circuitsim-${project.id}.json`);
-  fs.writeFileSync(filePath, JSON.stringify(project, null, 2), 'utf-8');
+  const tmpPath = `${filePath}.tmp`;
+  // 原子写：先写临时文件再 rename，避免进程中断留下损坏的正式文件
+  await fs.promises.writeFile(tmpPath, JSON.stringify(project, null, 2), 'utf-8');
+  await fs.promises.rename(tmpPath, filePath);
 }
 
 // ============================================================
@@ -63,9 +91,9 @@ router.post('/', generateLimiter, validate(circuitsimSchema), async (req: Reques
       netlist: data.netlist,
     };
 
-    saveProject(project);
+    await saveProject(project);
 
-    auditLog({
+    safeAuditLog({
       timestamp: now,
       action: 'CIRCUITSIM_GENERATE',
       result: 'SUCCESS',
@@ -76,7 +104,7 @@ router.post('/', generateLimiter, validate(circuitsimSchema), async (req: Reques
 
     res.json({ success: true, project });
   } catch (error: any) {
-    auditLog({
+    safeAuditLog({
       timestamp: new Date().toISOString(),
       action: 'CIRCUITSIM_GENERATE',
       result: 'FAILURE',
@@ -94,27 +122,38 @@ router.post('/', generateLimiter, validate(circuitsimSchema), async (req: Reques
 // ============================================================
 // GET / — 列表所有电路仿真项目
 // ============================================================
-router.get('/', (_req: Request, res: Response) => {
+router.get('/', async (_req: Request, res: Response) => {
   try {
-    if (!fs.existsSync(DATA_DIR)) {
-      res.json({ success: true, projects: [] });
-      return;
+    // 异步读取目录，目录不存在视为空列表（无同步 I/O）
+    let entries: string[];
+    try {
+      entries = await fs.promises.readdir(DATA_DIR);
+    } catch (err: any) {
+      if (err?.code === 'ENOENT') {
+        res.json({ success: true, projects: [] });
+        return;
+      }
+      throw err;
     }
 
-    const files = fs.readdirSync(DATA_DIR).filter(f => f.startsWith('circuitsim-') && f.endsWith('.json'));
-    const projects = files.map(file => {
+    const files = entries.filter(f => f.startsWith('circuitsim-') && f.endsWith('.json'));
+    const projects = (await Promise.all(files.map(async file => {
       const id = file.replace('circuitsim-', '').replace('.json', '');
-      const project = loadProject(id);
-      if (!project) return null;
-      return {
-        id: project.id,
-        title: project.title,
-        description: project.description,
-        prompt: project.prompt,
-        createdAt: project.createdAt,
-        info: project.info,
-      };
-    }).filter(Boolean);
+      try {
+        const project = await loadProject(id);
+        if (!project) return null;
+        return {
+          id: project.id,
+          title: project.title,
+          description: project.description,
+          prompt: project.prompt,
+          createdAt: project.createdAt,
+          info: project.info,
+        };
+      } catch {
+        return null; // 单个文件损坏不影响列表
+      }
+    }))).filter((p): p is NonNullable<typeof p> => p !== null);
 
     projects.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
@@ -130,7 +169,7 @@ router.get('/', (_req: Request, res: Response) => {
 // ============================================================
 router.get('/:id', async (req: Request, res: Response) => {
   try {
-    const project = loadProject(req.params.id);
+    const project = await loadProject(req.params.id);
     if (!project) {
       return res.status(404).json({ success: false, error: 'Project not found' });
     }
@@ -144,17 +183,17 @@ router.get('/:id', async (req: Request, res: Response) => {
 // ============================================================
 // POST /:id/chat — 与项目对话
 // ============================================================
-router.post('/:id/chat', validate(circuitsimChatSchema), async (req: Request, res: Response) => {
+router.post('/:id/chat', generateLimiter, validate(circuitsimChatSchema), async (req: Request, res: Response) => {
   const startTime = Date.now();
   try {
-    const project = loadProject(req.params.id);
+    const project = await loadProject(req.params.id);
     if (!project) {
       return res.status(404).json({ success: false, error: 'Project not found' });
     }
     const { message, messages } = req.body;
     const { reply, suggestions } = await chatCircuitSim(project, message, messages || []);
 
-    auditLog({
+    safeAuditLog({
       timestamp: new Date().toISOString(),
       action: 'CIRCUITSIM_CHAT',
       result: 'SUCCESS',
@@ -165,7 +204,7 @@ router.post('/:id/chat', validate(circuitsimChatSchema), async (req: Request, re
 
     res.json({ success: true, reply, suggestions });
   } catch (error: any) {
-    auditLog({
+    safeAuditLog({
       timestamp: new Date().toISOString(),
       action: 'CIRCUITSIM_CHAT',
       result: 'FAILURE',
@@ -180,18 +219,18 @@ router.post('/:id/chat', validate(circuitsimChatSchema), async (req: Request, re
 // ============================================================
 // POST /:id/modify — 修改项目
 // ============================================================
-router.post('/:id/modify', validate(circuitsimModifySchema), async (req: Request, res: Response) => {
+router.post('/:id/modify', generateLimiter, validate(circuitsimModifySchema), async (req: Request, res: Response) => {
   const startTime = Date.now();
   try {
-    const project = loadProject(req.params.id);
+    const project = await loadProject(req.params.id);
     if (!project) {
       return res.status(404).json({ success: false, error: 'Project not found' });
     }
     const { message, mode } = req.body;
     const updated = await modifyCircuitSim(project, message, mode || 'standard');
-    saveProject(updated);
+    await saveProject(updated);
 
-    auditLog({
+    safeAuditLog({
       timestamp: new Date().toISOString(),
       action: 'CIRCUITSIM_MODIFY',
       result: 'SUCCESS',
@@ -202,7 +241,7 @@ router.post('/:id/modify', validate(circuitsimModifySchema), async (req: Request
 
     res.json({ success: true, project: updated });
   } catch (error: any) {
-    auditLog({
+    safeAuditLog({
       timestamp: new Date().toISOString(),
       action: 'CIRCUITSIM_MODIFY',
       result: 'FAILURE',
@@ -217,10 +256,17 @@ router.post('/:id/modify', validate(circuitsimModifySchema), async (req: Request
 // ============================================================
 // POST /:id/analyses — 执行指定类型的电路分析
 // ============================================================
-router.post('/:id/analyses', async (req: Request, res: Response) => {
+// 分析类型白名单映射（避免嵌套三元表达式）
+const ANALYSIS_TYPE_MAP: Record<string, SimAnalysis['type']> = {
+  dc: 'dc',
+  ac: 'ac',
+  transient: 'transient',
+};
+
+router.post('/:id/analyses', generateLimiter, async (req: Request, res: Response) => {
   const startTime = Date.now();
   try {
-    const project = loadProject(req.params.id);
+    const project = await loadProject(req.params.id);
     if (!project) {
       return res.status(404).json({ success: false, error: 'Project not found' });
     }
@@ -239,16 +285,16 @@ router.post('/:id/analyses', async (req: Request, res: Response) => {
     if (!project.analysis) project.analysis = [];
     const simAnalysis: SimAnalysis = {
       id: `analysis-${Date.now()}`,
-      type: analysisType === 'dc' ? 'dc' : analysisType === 'ac' ? 'ac' : analysisType === 'transient' ? 'transient' : 'custom',
+      type: ANALYSIS_TYPE_MAP[analysisType] || 'custom',
       label: `${analysisType} analysis`,
       description: reply.substring(0, 200),
       probes: (params?.probes as string[]) || [],
       parameters: (params as Record<string, string | number>) || {},
     };
     project.analysis.push(simAnalysis);
-    saveProject(project);
+    await saveProject(project);
 
-    auditLog({
+    safeAuditLog({
       timestamp: new Date().toISOString(),
       action: 'CIRCUITSIM_ANALYSIS',
       result: 'SUCCESS',
@@ -259,7 +305,7 @@ router.post('/:id/analyses', async (req: Request, res: Response) => {
 
     res.json({ success: true, analysis: simAnalysis });
   } catch (error: any) {
-    auditLog({
+    safeAuditLog({
       timestamp: new Date().toISOString(),
       action: 'CIRCUITSIM_ANALYSIS',
       result: 'FAILURE',

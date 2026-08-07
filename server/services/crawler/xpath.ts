@@ -25,9 +25,12 @@ export function isXPath(selector: string): boolean {
  * 支持：
  *  - 绝对路径 //div /div，相对路径 ./div，任意深度 //div//span
  *  - 通配 //*
- *  - 属性谓词 [@class='x'] [@id='y'] [@data-x='v'] [@href]（含单双引号）
- *  - contains：[@class contains 不区分大小写处理 class 空格匹配]，[contains(@class,'x')]
- *  - 位置 [n]（转 :nth-of-type(n)，仅限带标签名时近似支持）
+ *  - 属性谓词 [@attr='v'] [@attr]（含单双引号）
+ *    - [@class='x'] 是精确相等 → [class="x"]（不能用 .x，token 语义不同）
+ *    - [@id='y'] 精确匹配 → #y
+ *  - contains：[contains(@attr,'v')] → [attr*="v"]（子串匹配）；
+ *    [contains(@class,'x')] → [class*="x"]（不能用 .x，token 语义不同）
+ *  - 位置 [n]（转 :nth-of-type(n)，仅限带标签名时；通配 * 无法安全翻译会抛错）
  */
 export function xpathToCss(xpath: string): string {
   const s = xpath.trim();
@@ -84,18 +87,24 @@ export function xpathToCss(xpath: string): string {
 function translatePredicate(pred: string, css: string, orig: string): string {
   const inner = pred.slice(1, -1).trim();
 
-  // [n] — 位置（CSS :nth-of-type 近似，标签未知时无法精确）
+  // [n] — 位置（CSS :nth-of-type 近似）。通配符 * 无法安全翻译：
+  // *:nth-of-type(n) 仍会命中任意类型元素，位置语义丢失，直接抛错避免静默错误结果
   if (/^\d+$/.test(inner)) {
+    if (css === '*') {
+      throw new XPathUnsupportedError(orig, `位置谓词 [${inner}] 用于通配符 * 时无法安全翻译`);
+    }
     const n = parseInt(inner, 10);
-    return css === '*' ? css : `${css}:nth-of-type(${n})`;
+    return `${css}:nth-of-type(${n})`;
   }
 
   // [@attr='value'] / [@attr="value"]
   const attrVal = inner.match(/^@([\w-]+)\s*=\s*(['"])(.*?)\2$/);
   if (attrVal) {
     const [, attr, , value] = attrVal;
-    if (attr === 'class') return css === '*' ? `.${cssClassEscape(value)}` : `${css}.${cssClassEscape(value)}`;
-    if (attr === 'id') return css === '*' ? `#${cssClassEscape(value)}` : `${css}#${cssClassEscape(value)}`;
+    // XPath [@class='x'] 是属性值精确相等；CSS .x 是 token 匹配，
+    // class="x y" 在 XPath 中不命中但 .x 会命中——必须用属性选择器保持语义
+    if (attr === 'class') return `${css}[class="${cssAttrEscape(value)}"]`;
+    if (attr === 'id') return css === '*' ? `#${cssIdentEscape(value)}` : `${css}#${cssIdentEscape(value)}`;
     return `${css}[${attr}="${cssAttrEscape(value)}"]`;
   }
 
@@ -105,11 +114,11 @@ function translatePredicate(pred: string, css: string, orig: string): string {
     return `${css}[${attrOnly[1]}]`;
   }
 
-  // [contains(@class,'x')] / [contains(@attr,'v')]
+  // [contains(@attr,'v')] — 子串匹配。class 同样用 [class*="v"] 保持子串语义，
+  // 不能用 .v（token 匹配会漏掉 class="main-container" 中的 "container"）
   const contains = inner.match(/^contains\(\s*@([\w-]+)\s*,\s*(['"])(.*?)\2\s*\)$/);
   if (contains) {
     const [, attr, , value] = contains;
-    if (attr === 'class') return css === '*' ? `.${cssClassEscape(value)}` : `${css}.${cssClassEscape(value)}`;
     return `${css}[${attr}*="${cssAttrEscape(value)}"]`;
   }
 
@@ -127,11 +136,12 @@ function translatePredicate(pred: string, css: string, orig: string): string {
   throw new XPathUnsupportedError(orig, `谓词 ${pred}`);
 }
 
-function cssClassEscape(value: string): string {
-  // class 值可能含空格（多 class），取第一个作为 CSS class 匹配
-  return value.split(/\s+/)[0].replace(/["\\]/g, '\\$&');
-}
-
+/** 属性值转义（用于 [attr="v"] 双引号内） */
 function cssAttrEscape(value: string): string {
   return value.replace(/["\\]/g, '\\$&');
+}
+
+/** CSS 标识符转义（用于 #id 形式；保留 Unicode，转义其余特殊字符） */
+function cssIdentEscape(value: string): string {
+  return value.replace(/[^a-zA-Z0-9_\-\u00A0-\uFFFF]/g, '\\$&');
 }

@@ -104,7 +104,12 @@ async function handleScrapePage(args: Record<string, unknown>): Promise<McpToolR
   const url = args.url as string;
   if (!url) return { ok: false, content: '参数错误：url 不能为空' };
 
-  const page = await fetchPage(url);
+  let page;
+  try {
+    page = await fetchPage(url);
+  } catch (err) {
+    return { ok: false, content: `抓取失败 ${url}: ${err instanceof Error ? err.message : String(err)}` };
+  }
   const $ = cheerio.load(page.html);
   const schema = extractSchema($, url);
   const links = extractLinks($, url);
@@ -165,7 +170,7 @@ const searchDef: McpToolDef = {
   },
 };
 
-/** DuckDuckGo HTML 搜索结果解析（无需 API key） */
+/** DuckDuckGo HTML 搜索结果解析（无需 API key）；失败抛错由调用方转为友好提示 */
 async function searchDuckDuckGo(query: string, limit: number): Promise<{ title: string; url: string }[]> {
   const page = await fetchPage(`https://duckduckgo.com/html/?q=${encodeURIComponent(query)}`, {
     headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
@@ -189,7 +194,12 @@ async function handleSearch(args: Record<string, unknown>): Promise<McpToolResul
   const selectors = (args.selectors as Record<string, string> | undefined) ?? {};
   const format = (args.format as string | undefined) ?? 'json';
 
-  const hits = await searchDuckDuckGo(query, limit);
+  let hits;
+  try {
+    hits = await searchDuckDuckGo(query, limit);
+  } catch (err) {
+    return { ok: false, content: `搜索失败（DuckDuckGo 可能拒绝访问）: ${err instanceof Error ? err.message : String(err)}` };
+  }
   if (hits.length === 0) return { ok: false, content: '搜索无结果（DuckDuckGo 可能拒绝访问，请稍后重试）' };
 
   const sched = new Scheduler({ concurrency: 3 });
@@ -263,7 +273,12 @@ async function handleExtractSchema(args: Record<string, unknown>): Promise<McpTo
   if (!url) return { ok: false, content: '参数错误：url 不能为空' };
   if (!schema || !schema.properties) return { ok: false, content: '参数错误：schema 必须包含 properties' };
 
-  const page = await fetchPage(url);
+  let page;
+  try {
+    page = await fetchPage(url);
+  } catch (err) {
+    return { ok: false, content: `抓取失败 ${url}: ${err instanceof Error ? err.message : String(err)}` };
+  }
   const $ = cheerio.load(page.html);
 
   const item: Record<string, unknown> = { url };

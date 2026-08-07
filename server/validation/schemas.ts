@@ -116,13 +116,14 @@ export const circuitsimChatSchema = z.object({
     .array(
       z.object({
         role: z.enum(['user', 'ai']),
-        text: z.string(),
+        text: z.string().max(4000, '每条消息最长 4000 字符'),
       })
     )
+    .max(50, '最多携带 50 条历史消息')
     .optional(),
 });
 
 export const circuitsimModifySchema = z.object({
   message: z.string().min(1, 'Message is required').max(2000),
-  mode: z.string().optional(),
+  mode: z.enum(['轻量版', '标准版', '专业版']).optional(),
 });

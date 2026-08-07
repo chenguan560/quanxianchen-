@@ -52,7 +52,7 @@ router.get('/search', requireAuth, async (req: Request, res: Response) => {
  * 为指定项目的 BOM 批量匹配零部件数据（含图片/价格）
  * 将结果写入 project.part.sources
  */
-router.post('/:id/enrich', async (req: Request, res: Response) => {
+router.post('/:id/enrich', requireAuth, async (req: Request, res: Response) => {
   try {
     const project = readProject(req.params.id);
     if (!project) {

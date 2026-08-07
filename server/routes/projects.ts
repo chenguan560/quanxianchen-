@@ -12,7 +12,13 @@ import { validate } from '../middleware/validate.js';
 import { updateTitleSchema } from '../validation/schemas.js';
 import { auditLog } from '../utils/audit-logger.js';
 import { projectWriteLimiter } from '../middleware/rateLimiter.js';
-import { enrichAlternativesWithImages, isFakeImageUrl } from '../services/amazon-scraper.js';
+import {
+  enrichAlternativesWithImages,
+  enrichMechWithImages,
+  enrichInstructionsWithImages,
+  getSvgPlaceholder,
+  isFakeImageUrl,
+} from '../services/amazon-scraper.js';
 import type { ModificationResult } from '../../shared/industrial-types.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -127,13 +133,41 @@ router.get('/', (req: Request, res: Response) => {
 // =====================
 
 // GET /api/projects/:id — get full project
-router.get('/:id', (req: Request, res: Response) => {
+// 返回前对当前版本做纯内存图片兜底（BOM 缺失 → 内联 SVG 占位；mech/instructions → 复用 BOM 图片），
+// 不触发任何网络请求、不写盘，数据本身不变。
+router.get('/:id', async (req: Request, res: Response) => {
   try {
     const project = readProject(req.params.id);
     if (!project) {
       res.status(404).json({ success: false, error: 'Project not found' });
       return;
     }
+
+    const version = project.versions[project.currentVersionIndex];
+    if (version) {
+      const bomItems = version.bom?.items || [];
+      // BOM 缺失图片 → 内联 SVG 占位（不写盘，仅响应时兜底）
+      version.bom = {
+        ...version.bom,
+        items: bomItems.map(item =>
+          item.imageUrl && !isFakeImageUrl(item.imageUrl)
+            ? item
+            : { ...item, imageUrl: getSvgPlaceholder(item.name) },
+        ),
+      };
+      // mech / instructions：复用 BOM 图片（含 SVG 占位），仍是纯内存操作
+      const bomForMatch = version.bom.items;
+      if (version.mech?.components?.length) {
+        version.mech = {
+          ...version.mech,
+          components: await enrichMechWithImages(version.mech.components, bomForMatch, { noNetwork: true }),
+        };
+      }
+      if (version.instructions?.steps?.length) {
+        version.instructions = { ...version.instructions, steps: enrichInstructionsWithImages(version.instructions.steps, bomForMatch) };
+      }
+    }
+
     res.json({ success: true, project });
   } catch (error: any) {
     console.error('[projects] Get error:', error);

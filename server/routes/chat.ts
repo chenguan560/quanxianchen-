@@ -12,8 +12,33 @@ import { auditLog } from '../utils/audit-logger.js';
 import { projectWriteLimiter } from '../middleware/rateLimiter.js';
 import { chatWithAI, streamChatWithAI } from '../services/ai.js';
 import type { ChatContext } from '../services/ai.js';
+import type { HardwareProject } from '../types.js';
 
 const router = Router();
+
+/** 从项目快照构建聊天上下文（两条路由共用，消除内联重复） */
+function buildChatContext(project: HardwareProject): ChatContext {
+  const v = project.versions[project.currentVersionIndex];
+  return {
+    projectName: project.title || project.info?.summary,
+    projectVersion: v?.versionLabel,
+    info: v?.info,
+    bom: v?.bom,
+    wiring: v?.wiring,
+    mech: v?.mech,
+    pcb: v?.pcb,
+    firmware: v?.firmware,
+  };
+}
+
+/** 审计日志写入失败不阻断聊天主流程 */
+function logAudit(entry: Parameters<typeof auditLog>[0]): void {
+  try {
+    auditLog(entry);
+  } catch (logError) {
+    console.error('[ChatRoute] auditLog failed:', logError);
+  }
+}
 
 /**
  * POST /api/projects/:id/chat
@@ -27,29 +52,16 @@ router.post('/:id/chat', projectWriteLimiter, validate(chatSchema), async (req: 
       return;
     }
 
-    const { message, messages: rawMessages } = req.body;
+    const { message, messages } = req.body;
     if (!message || typeof message !== 'string') {
       res.status(400).json({ success: false, error: 'Message is required' });
       return;
     }
 
-    const currentVersion = project.versions[project.currentVersionIndex];
-    const v = currentVersion; // shorthand
-
-    // 构造项目上下文
-    const chatContext: ChatContext = {
-      projectName: project.title || project.info?.summary,
-      projectVersion: v?.versionLabel,
-      info: v?.info,
-      bom: v?.bom,
-      wiring: v?.wiring,
-      mech: v?.mech,
-      pcb: v?.pcb,
-      firmware: v?.firmware,
-    };
+    const chatContext = buildChatContext(project);
 
     // 先尝试 AI 模式
-    const aiResult = await chatWithAI(message, chatContext);
+    const aiResult = await chatWithAI(message, chatContext, 60000, messages);
 
     let reply: string;
     let suggestions: any[] | undefined;
@@ -58,8 +70,9 @@ router.post('/:id/chat', projectWriteLimiter, validate(chatSchema), async (req: 
     if (aiResult.success && aiResult.text) {
       reply = aiResult.text;
     } else {
-      // 极端兜底（理论上不会到这里）
-      reply = '收到消息，但我暂时无法处理。请稍后重试。';
+      // 兜底也失败 → 明确 502，不再以 200 伪装成功
+      res.status(502).json({ success: false, error: 'AI service temporarily unavailable, fallback reply failed' });
+      return;
     }
 
     // 规则引擎补充建议（仅在无 AI 时添加，避免 AI 和规则冲突）
@@ -67,7 +80,7 @@ router.post('/:id/chat', projectWriteLimiter, validate(chatSchema), async (req: 
       suggestions = generateFallbackSuggestions(message, chatContext);
     }
 
-    auditLog({
+    logAudit({
       timestamp: new Date().toISOString(),
       action: 'CHAT_MESSAGE',
       result: 'SUCCESS',
@@ -99,25 +112,13 @@ router.post('/:id/chat/stream', projectWriteLimiter, validate(chatSchema), async
       return;
     }
 
-    const { message, messages: rawMessages } = req.body;
+    const { message, messages } = req.body;
     if (!message || typeof message !== 'string') {
       res.status(400).json({ success: false, error: 'Message is required' });
       return;
     }
 
-    const currentVersion = project.versions[project.currentVersionIndex];
-    const v = currentVersion; // shorthand
-
-    const chatContext: ChatContext = {
-      projectName: project.title || project.info?.summary,
-      projectVersion: v?.versionLabel,
-      info: v?.info,
-      bom: v?.bom,
-      wiring: v?.wiring,
-      mech: v?.mech,
-      pcb: v?.pcb,
-      firmware: v?.firmware,
-    };
+    const chatContext = buildChatContext(project);
 
     // 建立 SSE 连接
     res.status(200);
@@ -130,10 +131,17 @@ router.post('/:id/chat/stream', projectWriteLimiter, validate(chatSchema), async
     let source = 'fallback';
     let hasSuggestions = false;
 
+    // 客户端断开检测：req close 触发后立即停止生成与写入，
+    // 避免长连接断开后继续消耗上游 AI 计费（SSE 断连竞态）
+    let clientGone = false;
+    req.on('close', () => {
+      clientGone = true;
+    });
+
     try {
-      for await (const evt of streamChatWithAI(message, chatContext)) {
+      for await (const evt of streamChatWithAI(message, chatContext, 90000, messages)) {
         // 客户端断开 → 立即终止生成
-        if (res.writableEnded || res.closed) break;
+        if (clientGone || res.writableEnded || res.closed) break;
         if (evt.source) source = evt.source;
         res.write(`data: ${JSON.stringify(evt)}\n\n`);
 
@@ -151,14 +159,14 @@ router.post('/:id/chat/stream', projectWriteLimiter, validate(chatSchema), async
       }
     } catch (streamErr: any) {
       console.error('[ChatRoute] Stream error:', streamErr?.message);
-      if (!res.writableEnded) {
+      if (!clientGone && !res.writableEnded && !res.closed) {
         res.write(`data: ${JSON.stringify({ delta: '（回复中断，请重试）', done: true, source: 'fallback' })}\n\n`);
       }
     } finally {
-      res.end();
+      if (!res.writableEnded) res.end();
     }
 
-    auditLog({
+    logAudit({
       timestamp: new Date().toISOString(),
       action: 'CHAT_MESSAGE',
       result: 'SUCCESS',

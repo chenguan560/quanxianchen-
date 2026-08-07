@@ -45,6 +45,19 @@ if (!fs.existsSync(DATA_DIR)) {
 
 app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' },
+  contentSecurityPolicy: {
+    directives: {
+      // drei Text (troika-three-text) 的排版在 blob worker 中执行，且 worker 内部还需
+      // importScripts(blob:) 加载排版代码（受 script-src 约束）：
+      //  - worker-src/child-src: 放行 blob worker 创建
+      //  - script-src: 追加 'blob:' 放行 worker 内 importScripts(blob)
+      // 三者缺一都会导致 3D 部件视图标签文字不渲染。
+      ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+      'worker-src': ["'self'", 'blob:'],
+      'child-src': ["'self'", 'blob:'],
+      'script-src': ["'self'", 'blob:'],
+    },
+  },
 }));
 app.use(cors({
   origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : ['http://localhost:3001'],

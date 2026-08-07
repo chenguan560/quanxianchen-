@@ -178,7 +178,7 @@ describe("POST /api/parts/:id/enrich", () => {
 
     const res = await fetch(`${baseUrl}/api/parts/p1/enrich`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { ...AUTH_HEADER, "Content-Type": "application/json" },
       body: JSON.stringify({}),
     });
     expect(res.status).toBe(200);
@@ -198,7 +198,7 @@ describe("POST /api/parts/:id/enrich", () => {
 
     const res = await fetch(`${baseUrl}/api/parts/nope/enrich`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { ...AUTH_HEADER, "Content-Type": "application/json" },
       body: JSON.stringify({}),
     });
     expect(res.status).toBe(404);

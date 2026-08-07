@@ -8,7 +8,7 @@
 // ============================================================
 
 import * as cheerio from 'cheerio';
-import type { AmazonThreadResult, AmazonSearchResponse, AlternativePart, BOMItem } from '../../shared/types.js';
+import type { AmazonThreadResult, AmazonSearchResponse, AlternativePart, BOMItem, InstructionStep } from '../../shared/types.js';
 import type { IndustrialMechComponent } from '../../shared/industrial-types.js';
 import { scrapeHtml } from './firecrawl.js';
 
@@ -372,7 +372,7 @@ export async function searchAmazonThreads(params: AmazonSearchParams): Promise<A
  * - 不依赖任何外部图片服务（placehold.co 等外部占位服务稳定性差，离线即挂），100% 可显示
  * - 浅灰底 + 深灰文字，最多两行（每行最多 12 字符，超长加省略号）
  */
-function getSvgPlaceholder(text: string): string {
+export function getSvgPlaceholder(text: string): string {
   const clean = (text || 'No Image')
     .replace(/[<>"&]/g, ' ')   // 去除 XML 特殊字符，防止破坏 SVG 结构
     .trim() || 'No Image';
@@ -776,6 +776,8 @@ export interface EnrichBomOptions {
   timeoutMs?: number;
   /** AbortSignal，可用于外部取消 */
   signal?: AbortSignal;
+  /** 无网络模式：跳过实时 Amazon 搜索，缺失图片直接走内联 SVG 占位（读取链路专用，避免网络延迟） */
+  noNetwork?: boolean;
 }
 
 export async function enrichBomWithImages(items: BOMItem[], options?: EnrichBomOptions): Promise<BOMItem[]> {
@@ -783,8 +785,15 @@ export async function enrichBomWithImages(items: BOMItem[], options?: EnrichBomO
   const enriched = [...items];
 
   const processItem = async (item: BOMItem, index: number): Promise<void> => {
-    if (item.imageUrl) return; // 已有图片，跳过
+    // 已有真实图片，跳过（example.com / placehold.co 等假链接视为缺失）
+    if (item.imageUrl && !isFakeImageUrl(item.imageUrl)) return;
     if (options?.signal?.aborted) return;
+
+    // 无网络模式：不发起实时搜索，直接走内联 SVG 占位（读取链路专用）
+    if (options?.noNetwork) {
+      enriched[index] = { ...item, imageUrl: getSvgPlaceholder(item.name) };
+      return;
+    }
 
     // 构造搜索关键词：name + category
     const keywords = [item.name];
@@ -846,10 +855,10 @@ export async function enrichMechWithImages(
   bomItems: BOMItem[],
   options?: EnrichBomOptions,
 ): Promise<IndustrialMechComponent[]> {
-  // 1. 构建 BOM 名称→图片 索引（全小写，便于不精确匹配）
+  // 1. 构建 BOM 名称→图片 索引（全小写，便于不精确匹配；过滤假图链接）
   const bomImageIndex: { name: string; imageUrl: string }[] = [];
   for (const item of bomItems) {
-    if (item.imageUrl) {
+    if (item.imageUrl && !isFakeImageUrl(item.imageUrl)) {
       bomImageIndex.push({ name: item.name.toLowerCase(), imageUrl: item.imageUrl });
     }
   }
@@ -858,8 +867,8 @@ export async function enrichMechWithImages(
   const CONCURRENCY = 5;
 
   const processItem = async (comp: IndustrialMechComponent, index: number): Promise<void> => {
-    // 已有图片则不处理
-    if (comp.imageUrl) return;
+    // 已有真实图片则不处理（example.com / placehold.co 等假链接视为缺失）
+    if (comp.imageUrl && !isFakeImageUrl(comp.imageUrl)) return;
 
     // 2. BOM 名称模糊匹配
     const nameLower = comp.name.toLowerCase();
@@ -870,15 +879,17 @@ export async function enrichMechWithImages(
       }
     }
 
-    // 3. 实时 Amazon 搜索
-    try {
-      const response = await searchAmazonThreads({ q: comp.name, limit: 1 });
-      if (response.results.length > 0 && response.results[0].imageUrl) {
-        enriched[index] = { ...enriched[index], imageUrl: response.results[0].imageUrl };
-        return;
+    // 3. 实时 Amazon 搜索（无网络模式跳过，直接走占位图兜底）
+    if (!options?.noNetwork) {
+      try {
+        const response = await searchAmazonThreads({ q: comp.name, limit: 1 });
+        if (response.results.length > 0 && response.results[0].imageUrl) {
+          enriched[index] = { ...enriched[index], imageUrl: response.results[0].imageUrl };
+          return;
+        }
+      } catch {
+        // 搜索失败 → 走占位图兜底
       }
-    } catch {
-      // 搜索失败 → 走占位图兜底
     }
 
     // 4. 占位图（内联 SVG，不依赖外部服务）
@@ -904,6 +915,52 @@ export async function enrichMechWithImages(
   }
 
   return enriched;
+}
+
+// ============================================================
+// 组装步骤（instructions.steps）图片兜底填充（纯内存，无网络）
+// ============================================================
+
+/**
+ * 为组装步骤填充图片：
+ * - 已有真实图片（非 example.com / placehold.co 假链接）的步骤跳过；
+ * - 步骤标题/描述包含某个已富化 BOM 项名称时，复用该 BOM 项的图片；
+ * - 匹配不到时用内联 SVG 占位图兜底。
+ *
+ * 注意：本函数为同步纯内存操作，不发起任何网络请求，适合在读取链路中安全调用。
+ *
+ * @param steps 组装步骤列表
+ * @param bomItems 已富化的 BOM 项（含图片）
+ * @returns 填充 imageUrl 后的新步骤列表
+ */
+export function enrichInstructionsWithImages(
+  steps: InstructionStep[],
+  bomItems: BOMItem[],
+): InstructionStep[] {
+  // BOM 名称→图片 索引（全小写，过滤假图链接）
+  const bomImageIndex: { name: string; imageUrl: string }[] = [];
+  for (const item of bomItems) {
+    if (item.imageUrl && !isFakeImageUrl(item.imageUrl)) {
+      bomImageIndex.push({ name: item.name.toLowerCase(), imageUrl: item.imageUrl });
+    }
+  }
+
+  return steps.map((step) => {
+    // 已有真实图片，跳过
+    if (step.imageUrl && !isFakeImageUrl(step.imageUrl)) return step;
+
+    // BOM 名称模糊匹配：标题或描述包含该 BOM 项名称 → 复用其图片
+    const titleLower = (step.title || '').toLowerCase();
+    const descLower = (step.description || '').toLowerCase();
+    for (const entry of bomImageIndex) {
+      if (titleLower.includes(entry.name) || descLower.includes(entry.name)) {
+        return { ...step, imageUrl: entry.imageUrl };
+      }
+    }
+
+    // 匹配不到 → 内联 SVG 占位图兜底
+    return { ...step, imageUrl: getSvgPlaceholder(step.title) };
+  });
 }
 
 // ============================================================

@@ -298,7 +298,7 @@ router.get('/:id/versions/:versionId/diff', (req: Request, res: Response) => {
     }
 
     const diffFields = ['info', 'bom', 'wiring', 'mech', 'instructions', 'part', 'pcb', 'firmware'] as const;
-    const diff: Record<string, { from: any; to: any }> = {};
+    const diff: Record<string, { from: unknown; to: unknown }> = {};
 
     for (const field of diffFields) {
       const fromVal = (fromVersion as any)[field] ?? null;

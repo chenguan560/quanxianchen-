@@ -3,7 +3,7 @@
 // 对应 Scrapy-mcp 的 exporters.py
 // ============================================================
 
-/** CSV 转义 */
+/** CSV 转义（含公式注入防护：以 = + - @ 开头的单元格加前缀 '） */
 function escapeCsv(value: unknown): string {
   if (value === undefined || value === null) return '';
   let s: string;
@@ -11,6 +11,9 @@ function escapeCsv(value: unknown): string {
     s = JSON.stringify(value);
   } else {
     s = String(value);
+  }
+  if (/^[\s]*[=+\-@]/.test(s)) {
+    s = `'${s}`;
   }
   if (/[",\n\r]/.test(s)) {
     s = `"${s.replace(/"/g, '""')}"`;
@@ -20,13 +23,13 @@ function escapeCsv(value: unknown): string {
 
 /** 提取所有条目字段的并集（保持出现顺序） */
 export function collectFields(items: Record<string, unknown>[]): string[] {
-  const fields: string[] = [];
+  const seen = new Set<string>();
   for (const item of items) {
     for (const key of Object.keys(item)) {
-      if (!fields.includes(key)) fields.push(key);
+      seen.add(key);
     }
   }
-  return fields;
+  return [...seen];
 }
 
 export function toJson(items: Record<string, unknown>[], pretty = false): string {

@@ -56,10 +56,10 @@ export function processPipeline<T extends Record<string, unknown>>(
 
   if (options.drop_empty_items !== false) {
     items = items
-      .map(cleanItem)
-      .filter(item => Object.keys(item).length > 0) as T[];
+      .map(item => cleanItem(item) as T)
+      .filter(item => Object.keys(item).length > 0);
   } else {
-    items = items.map(cleanItem) as T[];
+    items = items.map(item => cleanItem(item) as T);
   }
 
   items = dedupeItems(items, options.dedupe_fields);

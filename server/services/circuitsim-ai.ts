@@ -405,7 +405,7 @@ export async function chatCircuitSim(
     const contextMessages = [
       { role: 'system', content: CHAT_SYSTEM_PROMPT },
       { role: 'system', content: `\u5f53\u524d\u9879\u76ee\u4fe1\u606f:\n\u6807\u9898: ${project.title}\n\u63cf\u8ff0: ${project.description}\n\u7c7b\u578b: ${project.info?.circuitType}\n\u539f\u7406\u56fe\u8282\u70b9\u6570: ${project.schematic?.nodes?.length || 0}\n\u8fde\u7ebf\u6570: ${project.schematic?.wires?.length || 0}\n\u5143\u4ef6\u6570: ${project.components?.length || 0}\n\u5206\u6790\u6570: ${project.analysis?.length || 0}` },
-      ...messages.map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: m.text })),
+      ...messages.map(m => ({ role: m.role === 'assistant' || m.role === 'ai' ? 'assistant' : 'user', content: m.text })),
       { role: 'user', content: message },
     ];
 

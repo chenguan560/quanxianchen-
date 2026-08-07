@@ -27,12 +27,14 @@ describe('xpathToCss', () => {
   });
 
   it('属性谓词', () => {
-    expect(xpathToCss('//div[@class="item"]')).toBe('div.item');
+    // [@class='x'] 是精确相等 → [class="x"]（不能用 .x，token 语义不同）
+    expect(xpathToCss('//div[@class="item"]')).toBe('div[class="item"]');
     expect(xpathToCss("//div[@id='main']")).toBe('div#main');
     expect(xpathToCss('//a[@href]')).toBe('a[href]');
     expect(xpathToCss('//a[@data-id="7"]')).toBe('a[data-id="7"]');
     expect(xpathToCss('//a[contains(@href,"pdf")]')).toBe('a[href*="pdf"]');
-    expect(xpathToCss('//div[contains(@class,"card")]')).toBe('div.card');
+    // contains(@class,'x') 是子串匹配 → [class*="x"]（不能用 .x）
+    expect(xpathToCss('//div[contains(@class,"card")]')).toBe('div[class*="card"]');
   });
 
   it('位置谓词转 nth-of-type', () => {
@@ -47,5 +49,8 @@ describe('xpathToCss', () => {
     expect(() => xpathToCss('(//a)[1]')).toThrow(XPathUnsupportedError);
     expect(() => xpathToCss('//a[text()="x"]')).toThrow(/XPath 暂不支持/);
     expect(() => xpathToCss('//a[position()=2]')).toThrow(XPathUnsupportedError);
+    // 通配符上的位置谓词无法安全翻译（*:nth-of-type(n) 会命中任意类型元素）
+    expect(() => xpathToCss('//*[1]')).toThrow(XPathUnsupportedError);
+    expect(() => xpathToCss('//div/*[1]')).toThrow(/通配符/);
   });
 });

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import crypto from 'node:crypto';
 import type { AuthRequest } from '../middleware/auth.js';
 import { requireAuth } from '../middleware/auth.js';
 import {
@@ -43,7 +44,7 @@ router.post('/register', async (req, res) => {
     }
 
     const passwordHash = await hashPassword(password);
-    const stored = createUser({ username, email, password: passwordHash });
+    const stored = createUser({ username, email, passwordHash });
     const token = signToken(stored.id, stored.email);
 
     res.status(201).json({ success: true, token, user: toAuthUser(stored) });
@@ -99,21 +100,61 @@ router.post('/logout', (_req, res) => {
 });
 
 // ===== GitHub OAuth 登录入口 =====
+const OAUTH_STATE_COOKIE = 'github_oauth_state';
+
+/** 手动解析 Cookie 头（服务端未引入 cookie-parser 依赖） */
+function parseCookies(header?: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!header) return out;
+  for (const part of header.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    const key = part.slice(0, idx).trim();
+    const value = part.slice(idx + 1).trim();
+    if (key) {
+      try {
+        out[key] = decodeURIComponent(value);
+      } catch {
+        out[key] = value;
+      }
+    }
+  }
+  return out;
+}
+
 router.get('/github', (_req, res) => {
   if (!isGitHubAuthConfigured()) {
     res.status(501).json({ success: false, error: 'GitHub OAuth 未配置，请在环境变量中设置 GITHUB_CLIENT_ID 和 GITHUB_CLIENT_SECRET' });
     return;
   }
-  res.redirect(getGitHubAuthUrl());
+  // 防登录 CSRF：生成随机 state 存入 HttpOnly cookie，回调时校验一致
+  const state = crypto.randomUUID();
+  res.cookie(OAUTH_STATE_COOKIE, state, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    maxAge: 10 * 60 * 1000, // 10 分钟
+    path: '/',
+  });
+  res.redirect(getGitHubAuthUrl(state));
 });
 
 // ===== GitHub OAuth 回调 =====
 router.get('/github/callback', async (req, res) => {
   try {
-    const { code } = req.query;
+    const { code, state } = req.query;
 
     if (!code || typeof code !== 'string') {
       res.redirect(`${getFrontendRedirectUrl()}/login?error=invalid_code`);
+      return;
+    }
+
+    // 校验 state，防登录 CSRF：不匹配则拒绝换取 token
+    const expectedState = parseCookies(req.headers.cookie)[OAUTH_STATE_COOKIE];
+    res.clearCookie(OAUTH_STATE_COOKIE, { path: '/' });
+    if (!state || typeof state !== 'string' || !expectedState || state !== expectedState) {
+      console.warn('[Auth] GitHub OAuth state mismatch, possible login CSRF');
+      res.redirect(`${getFrontendRedirectUrl()}/login?error=state_mismatch`);
       return;
     }
 
@@ -146,7 +187,9 @@ router.get('/github/callback', async (req, res) => {
     }
 
     const token = signToken(stored.id, stored.email);
-    res.redirect(`${getFrontendRedirectUrl()}/auth/callback?token=${token}`);
+    // token 放 URL fragment（# 之后）不进入服务端日志/Referer；同时禁止 Referer 外泄
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.redirect(`${getFrontendRedirectUrl()}/auth/callback#token=${token}`);
   } catch (err) {
     console.error('[Auth] GitHub callback error:', err);
     res.redirect(`${getFrontendRedirectUrl()}/login?error=github_auth_failed`);
