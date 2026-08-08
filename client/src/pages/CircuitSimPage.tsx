@@ -53,7 +53,12 @@ const CircuitSimPage: React.FC = () => {
       const data = await getCircuitSimProject(projectId);
       setProject(data);
     } catch (err: any) {
-      setError(err.message || t('circuitsim.loadError', '无法加载电路仿真项目'));
+      const msg: string = err?.message || '';
+      setError(
+        /not found/i.test(msg)
+          ? t('circuitsim.noSimData', '该项目暂无电路仿真数据，请返回项目详情页生成电路仿真')
+          : msg || t('circuitsim.loadError', '无法加载电路仿真项目'),
+      );
     } finally {
       setLoading(false);
     }

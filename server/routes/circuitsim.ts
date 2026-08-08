@@ -171,7 +171,7 @@ router.get('/:id', async (req: Request, res: Response) => {
   try {
     const project = await loadProject(req.params.id);
     if (!project) {
-      return res.status(404).json({ success: false, error: 'Project not found' });
+      return res.status(404).json({ success: false, error: 'Circuit simulation data not found for this project' });
     }
     res.json({ success: true, project });
   } catch (error: any) {
