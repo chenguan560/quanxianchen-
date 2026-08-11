@@ -362,7 +362,8 @@
     "chatPlaceholder": "Beschrijf wat u wilt wijzigen...",
     "chatSend": "Verzenden",
     "chatThinking": "Denken...",
-    "chatError": "Verzoek mislukt, probeer het opnieuw."
+    "chatError": "Verzoek mislukt, probeer het opnieuw.",
+    "noSimData": "Nog geen simulatiedata"
   },
   "partsTab": {
     "title": "Onderdelen & Kosten",

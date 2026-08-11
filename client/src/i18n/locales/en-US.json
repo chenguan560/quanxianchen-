@@ -362,7 +362,8 @@
     "chatPlaceholder": "Describe what you want to change...",
     "chatSend": "Send",
     "chatThinking": "Thinking...",
-    "chatError": "Request failed, please retry."
+    "chatError": "Request failed, please retry.",
+    "noSimData": "No simulation data yet"
   },
   "partsTab": {
     "title": "Parts & Cost",

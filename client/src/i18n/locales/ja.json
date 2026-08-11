@@ -362,7 +362,8 @@
     "chatPlaceholder": "変更内容を記述してください...",
     "chatSend": "送信",
     "chatThinking": "考え中...",
-    "chatError": "リクエストに失敗しました。再試行してください。"
+    "chatError": "リクエストに失敗しました。再試行してください。",
+    "noSimData": "シミュレーションデータはまだありません"
   },
   "partsTab": {
     "title": "部品とコスト",

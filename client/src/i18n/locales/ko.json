@@ -362,7 +362,8 @@
     "chatPlaceholder": "변경할 내용을 설명하세요...",
     "chatSend": "보내기",
     "chatThinking": "생각 중...",
-    "chatError": "요청 실패, 다시 시도하세요."
+    "chatError": "요청 실패, 다시 시도하세요.",
+    "noSimData": "시뮬레이션 데이터가 아직 없습니다"
   },
   "partsTab": {
     "title": "부품 및 비용",

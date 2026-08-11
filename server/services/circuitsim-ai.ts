@@ -142,7 +142,8 @@ Rules:
 - Component IDs in the "components" array should be prefixed with "c_" to avoid confusion with schematic node IDs.
 - Analysis data should be technically plausible for the given circuit type.
 - The netlist must be a valid SPICE-like netlist string.
-- Use the user's language for descriptions/summaries (detect from prompt).
+- LANGUAGE RULE (STRICT): Use the SAME language as the user's prompt for ALL descriptions, component names, analysis conclusions, and summary text. Chinese prompt → everything in Chinese; English prompt → everything in English.
+- LANGUAGE WHITELIST (ENFORCED): Output language MUST be exactly one of: zh-CN, en, en-US, ja, ko, nl. If the user's prompt language is not in this list, default to English.
 - Generate 2-4 analysis types appropriate for the circuit (dc, ac, transient, noise, sweep).
 - For "transient" analysis, provide at least 5 data points showing the waveform.
 - For "ac" analysis, provide frequency sweep data with at least 6 data points.
@@ -159,7 +160,9 @@ You have access to the user's complete circuit simulation project data (componen
 
 Keep responses concise, technically accurate, and practical. Use markdown for formatting when helpful (code blocks for SPICE snippets, bullet points for lists).
 
-If the user asks to modify the circuit, suggest specific changes they can request using the modify feature.`;
+If the user asks to modify the circuit, suggest specific changes they can request using the modify feature.
+
+LANGUAGE WHITELIST (ENFORCED): Reply ONLY in one of these supported locales: zh-CN, en, en-US, ja, ko, nl. If the user's message is in an unsupported language, reply in English.`;
 
 const MODIFY_SYSTEM_PROMPT = `You are HardwareForge CircuitSim, an AI that modifies electronic circuit simulation projects based on user requests.
 
@@ -171,7 +174,9 @@ Given the existing project json data and a modification request, update the proj
 - For "标准版" mode: balanced modifications
 - For "专业版" mode: comprehensive changes with detailed technical specifications
 
-Proceed with the modification and return the full updated project json object.`;
+Proceed with the modification and return the full updated project json object.
+
+LANGUAGE WHITELIST (ENFORCED): Keep all descriptions and text content within these supported locales: zh-CN, en, en-US, ja, ko, nl. Match the existing project language when possible; if it is not one of these, default to English.`;
 
 
 

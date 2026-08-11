@@ -10,6 +10,7 @@ LANGS = {
         "instructions.bom": "物料清单 (BOM)",
         "instructions.pinout": "引脚说明",
         "industrial.instructions.dimensioned": "带尺寸图纸",
+        "circuitsim.noSimData": "该仿真项目暂无数据",
     },
     "en": {
         "header.library": "Library",
@@ -19,6 +20,7 @@ LANGS = {
         "instructions.bom": "Bill of Materials (BOM)",
         "instructions.pinout": "Pinout",
         "industrial.instructions.dimensioned": "Dimensioned Drawing",
+        "circuitsim.noSimData": "No simulation data yet",
     },
     "en-US": {
         "header.library": "Library",
@@ -28,6 +30,7 @@ LANGS = {
         "instructions.bom": "Bill of Materials (BOM)",
         "instructions.pinout": "Pinout",
         "industrial.instructions.dimensioned": "Dimensioned Drawing",
+        "circuitsim.noSimData": "No simulation data yet",
     },
     "ja": {
         "header.library": "ライブラリ",
@@ -37,6 +40,7 @@ LANGS = {
         "instructions.bom": "部品表 (BOM)",
         "instructions.pinout": "ピン配置",
         "industrial.instructions.dimensioned": "寸法入り図面",
+        "circuitsim.noSimData": "シミュレーションデータはまだありません",
     },
     "ko": {
         "header.library": "라이브러리",
@@ -46,6 +50,7 @@ LANGS = {
         "instructions.bom": "자재 명세서 (BOM)",
         "instructions.pinout": "핀 배치도",
         "industrial.instructions.dimensioned": "치수 기입 도면",
+        "circuitsim.noSimData": "시뮬레이션 데이터가 아직 없습니다",
     },
     "nl": {
         "header.library": "Bibliotheek",
@@ -55,6 +60,7 @@ LANGS = {
         "instructions.bom": "Stuklijst (BOM)",
         "instructions.pinout": "Pinout",
         "industrial.instructions.dimensioned": "Maatschets",
+        "circuitsim.noSimData": "Nog geen simulatiedata",
     },
 }
 

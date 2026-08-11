@@ -362,7 +362,8 @@
     "chatPlaceholder": "描述你要修改的内容...",
     "chatSend": "发送",
     "chatThinking": "思考中...",
-    "chatError": "请求失败，请重试。"
+    "chatError": "请求失败，请重试。",
+    "noSimData": "该仿真项目暂无数据"
   },
   "partsTab": {
     "title": "零件与成本",
