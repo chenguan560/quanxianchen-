@@ -27,6 +27,8 @@ export default defineConfig({
     // 预清理由 scripts/clean-dist.cjs 在调用 vite 前完成（跨平台；本机 node fs 删除在该目录会异常退出，
     // vite 自带 emptyDir 依赖 fs 删除，故关闭后以脚本清空）
     emptyOutDir: false,
+    // chunk 体积告警阈值 1000kB（3D 仿真 chunk 含 three.js，749KB 属预期，提升阈值避免误报）
+    chunkSizeWarningLimit: 1000,
     rollupOptions: {
       output: {
         manualChunks(id) {
