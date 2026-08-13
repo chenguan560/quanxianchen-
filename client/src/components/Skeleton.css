@@ -1,0 +1,106 @@
+/* ===================================================================
+   Skeleton — 骨架屏占位样式（全局主题可用，不依赖工业主题变量）
+   与 Empty.css 同一套 token 体系，均带默认值兜底。
+   动画：shimmer 流光扫过；尊重系统"减少动态效果"偏好。
+   =================================================================== */
+
+.hf-skeleton {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  background: var(--surface-hover, #27272A);
+  border-radius: var(--radius-sm, 6px);
+  vertical-align: middle;
+}
+
+.hf-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--border, #2D2D32),
+    transparent
+  );
+  animation: hf-skeleton-shimmer 1.6s ease-in-out infinite;
+}
+
+/* 形态 */
+.hf-skeleton--text {
+  height: 0.875rem;
+  min-width: 3rem;
+}
+
+.hf-skeleton--circle {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 9999px;
+}
+
+.hf-skeleton--rect {
+  width: 100%;
+  height: 4rem;
+}
+
+/* 列表骨架 */
+.hf-skeleton-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 0.75rem);
+}
+
+.hf-skeleton-list-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3, 0.75rem);
+  padding: var(--space-1, 0.25rem) 0;
+}
+
+.hf-skeleton-list-lines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2, 0.5rem);
+}
+
+/* 面板骨架 */
+.hf-skeleton-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4, 1rem);
+  padding: var(--space-5, 1.25rem);
+  background: var(--surface-elevated, #1F1F23);
+  border: 1px solid var(--border, #2D2D32);
+  border-radius: var(--radius-md, 8px);
+}
+
+.hf-skeleton-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3, 0.75rem);
+  padding-bottom: var(--space-3, 0.75rem);
+  border-bottom: 1px solid var(--border, #2D2D32);
+}
+
+.hf-skeleton-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 0.5rem);
+}
+
+/* 动画 */
+@keyframes hf-skeleton-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hf-skeleton::after {
+    animation: none;
+    transform: none;
+  }
+}

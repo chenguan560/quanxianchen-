@@ -1,0 +1,203 @@
+/* ===================================================================
+   ui-kit / Popconfirm — 行内气泡确认
+   双源 CSS 变量：优先 App.css token，回退 industrial 主题变量
+   =================================================================== */
+
+.uk-popconfirm {
+  position: relative;
+  display: inline-flex;
+}
+
+.uk-popconfirm--disabled {
+  cursor: not-allowed;
+}
+
+.uk-popconfirm--disabled > * {
+  pointer-events: none;
+}
+
+/* -- Popup -- */
+.uk-popconfirm-popup {
+  position: absolute;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 190px;
+  max-width: 280px;
+  padding: 12px 14px;
+  background: var(--surface, var(--ind-surface));
+  border: 1px solid var(--border, var(--ind-border));
+  border-radius: var(--radius-md, var(--ind-radius-md));
+  box-shadow: var(--shadow-md, var(--ind-shadow-md));
+  text-align: left;
+  animation: uk-popconfirm-in 0.12s ease;
+}
+
+.uk-popconfirm-popup--bottom {
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.uk-popconfirm-popup--top {
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.uk-popconfirm-popup--left {
+  right: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.uk-popconfirm-popup--right {
+  left: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+@keyframes uk-popconfirm-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* -- Arrow（旋转方块，带描边） -- */
+.uk-popconfirm-arrow {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: var(--surface, var(--ind-surface));
+  border-left: 1px solid var(--border, var(--ind-border));
+  border-top: 1px solid var(--border, var(--ind-border));
+}
+
+.uk-popconfirm-popup--bottom .uk-popconfirm-arrow {
+  top: -5px;
+  left: 50%;
+  margin-left: -4px;
+  transform: rotate(45deg);
+}
+
+.uk-popconfirm-popup--top .uk-popconfirm-arrow {
+  bottom: -5px;
+  left: 50%;
+  margin-left: -4px;
+  transform: rotate(225deg);
+}
+
+.uk-popconfirm-popup--left .uk-popconfirm-arrow {
+  right: -5px;
+  top: 50%;
+  margin-top: -4px;
+  transform: rotate(-45deg);
+}
+
+.uk-popconfirm-popup--right .uk-popconfirm-arrow {
+  left: -5px;
+  top: 50%;
+  margin-top: -4px;
+  transform: rotate(135deg);
+}
+
+/* -- Content -- */
+.uk-popconfirm-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-primary, var(--ind-text-primary));
+  word-break: break-word;
+}
+
+.uk-popconfirm-desc {
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--text-secondary, var(--ind-text-secondary));
+  word-break: break-word;
+}
+
+/* -- Actions -- */
+.uk-popconfirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.uk-popconfirm-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm, var(--ind-radius-sm));
+  border: 1px solid var(--border, var(--ind-border));
+  background: var(--surface, var(--ind-surface));
+  color: var(--text-secondary, var(--ind-text-secondary));
+  font-size: 0.82rem;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--transition-fast, var(--ind-transition-fast)),
+              border-color var(--transition-fast, var(--ind-transition-fast)),
+              color var(--transition-fast, var(--ind-transition-fast)),
+              opacity var(--transition-fast, var(--ind-transition-fast));
+}
+
+.uk-popconfirm-btn:hover:not(:disabled) {
+  background: var(--surface-hover, var(--ind-surface-hover));
+  border-color: var(--text-muted, var(--ind-text-muted));
+}
+
+.uk-popconfirm-btn:focus-visible {
+  outline: 2px solid var(--color-blue-500, var(--ind-primary));
+  outline-offset: 1px;
+}
+
+.uk-popconfirm-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.uk-popconfirm-btn--ghost {
+  background: transparent;
+}
+
+.uk-popconfirm-btn--primary {
+  background: var(--color-blue-500, var(--ind-primary));
+  border-color: var(--color-blue-500, var(--ind-primary));
+  color: #fff;
+}
+
+.uk-popconfirm-btn--primary:hover:not(:disabled) {
+  background: var(--color-blue-600, var(--ind-primary-light));
+  border-color: var(--color-blue-600, var(--ind-primary-light));
+}
+
+.uk-popconfirm-btn--danger {
+  background: var(--color-error, var(--ind-error));
+  border-color: var(--color-error, var(--ind-error));
+  color: #fff;
+}
+
+.uk-popconfirm-btn--danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-error, var(--ind-error)) 85%, #fff);
+  border-color: color-mix(in srgb, var(--color-error, var(--ind-error)) 85%, #fff);
+}
+
+/* -- Loading spinner -- */
+.uk-popconfirm-spinner {
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: uk-popconfirm-spin 0.6s linear infinite;
+}
+
+@keyframes uk-popconfirm-spin {
+  to { transform: rotate(360deg); }
+}

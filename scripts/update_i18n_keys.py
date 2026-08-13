@@ -10,7 +10,7 @@ LANGS = {
         "instructions.bom": "物料清单 (BOM)",
         "instructions.pinout": "引脚说明",
         "industrial.instructions.dimensioned": "带尺寸图纸",
-        "circuitsim.noSimData": "该仿真项目暂无数据",
+        "circuitsim.noSimData": "该项目暂无电路仿真数据，请返回项目详情页生成电路仿真",
     },
     "en": {
         "header.library": "Library",
@@ -20,7 +20,7 @@ LANGS = {
         "instructions.bom": "Bill of Materials (BOM)",
         "instructions.pinout": "Pinout",
         "industrial.instructions.dimensioned": "Dimensioned Drawing",
-        "circuitsim.noSimData": "No simulation data yet",
+        "circuitsim.noSimData": "No simulation data for this project yet. Return to the project details page to generate one.",
     },
     "en-US": {
         "header.library": "Library",
@@ -30,7 +30,7 @@ LANGS = {
         "instructions.bom": "Bill of Materials (BOM)",
         "instructions.pinout": "Pinout",
         "industrial.instructions.dimensioned": "Dimensioned Drawing",
-        "circuitsim.noSimData": "No simulation data yet",
+        "circuitsim.noSimData": "No simulation data for this project yet. Return to the project details page to generate one.",
     },
     "ja": {
         "header.library": "ライブラリ",
@@ -40,7 +40,7 @@ LANGS = {
         "instructions.bom": "部品表 (BOM)",
         "instructions.pinout": "ピン配置",
         "industrial.instructions.dimensioned": "寸法入り図面",
-        "circuitsim.noSimData": "シミュレーションデータはまだありません",
+        "circuitsim.noSimData": "このプロジェクトにはまだ回路シミュレーションデータがありません。プロジェクト詳細ページに戻ってシミュレーションを生成してください。",
     },
     "ko": {
         "header.library": "라이브러리",
@@ -50,7 +50,7 @@ LANGS = {
         "instructions.bom": "자재 명세서 (BOM)",
         "instructions.pinout": "핀 배치도",
         "industrial.instructions.dimensioned": "치수 기입 도면",
-        "circuitsim.noSimData": "시뮬레이션 데이터가 아직 없습니다",
+        "circuitsim.noSimData": "이 프로젝트에는 아직 회로 시뮬레이션 데이터가 없습니다. 프로젝트 상세 페이지로 돌아가 시뮬레이션을 생성하세요.",
     },
     "nl": {
         "header.library": "Bibliotheek",
@@ -60,7 +60,7 @@ LANGS = {
         "instructions.bom": "Stuklijst (BOM)",
         "instructions.pinout": "Pinout",
         "industrial.instructions.dimensioned": "Maatschets",
-        "circuitsim.noSimData": "Nog geen simulatiedata",
+        "circuitsim.noSimData": "Er zijn nog geen circuit-simulatiedata voor dit project. Ga terug naar de projectdetailpagina om een simulatie te genereren.",
     },
 }
 

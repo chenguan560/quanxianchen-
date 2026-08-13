@@ -24,6 +24,20 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    emptyOutDir: true,
+    // 预清理由 scripts/clean-dist.cjs 在调用 vite 前完成（跨平台；本机 node fs 删除在该目录会异常退出，
+    // vite 自带 emptyDir 依赖 fs 删除，故关闭后以脚本清空）
+    emptyOutDir: false,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          if (id.includes('three') || id.includes('@react-three')) return 'chunk-3d';
+          if (id.includes('i18next') || id.includes('react-i18next')) return 'chunk-i18n';
+          if (id.includes('@xyflow')) return 'chunk-flow';
+          if (id.includes('react') || id.includes('react-dom') || id.includes('scheduler')) return 'chunk-react';
+          return undefined;
+        },
+      },
+    },
   },
 });

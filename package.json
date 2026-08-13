@@ -7,7 +7,7 @@
     "dev": "concurrently -n server,client -c blue,green \"npm run dev:server\" \"npm run dev:client\"",
     "dev:server": "node server/scripts/start-with-cleanup.cjs --watch --port 3101",
     "dev:client": "vite --config client/vite.config.ts",
-    "build": "vite build --config client/vite.config.ts",
+    "build": "node scripts/clean-dist.cjs && vite build --config client/vite.config.ts",
     "start": "node server/scripts/start-with-cleanup.cjs",
     "kill-port": "node server/scripts/kill-port.cjs",
     "test": "vitest run",

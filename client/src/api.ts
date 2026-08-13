@@ -19,6 +19,7 @@ import type {
 } from './types';
 
 const TOKEN_KEY = 'hardwareforge-token';
+const USER_KEY = 'hardwareforge-user';
 
 export const API_BASE = '/api';
 
@@ -30,6 +31,23 @@ function authHeaders(): Record<string, string> {
 }
 
 /**
+ * 401 统一引导：清除本地登录态并跳转登录页（携带回跳地址）。
+ * 登录/注册/回调页自身不做跳转，避免登录失败等场景循环刷新。
+ */
+function redirectToLogin(): void {
+  try {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+  } catch {
+    // 隐私模式/禁用存储时忽略
+  }
+  const { pathname, search } = window.location;
+  if (pathname === '/login' || pathname === '/register' || pathname === '/auth/callback') return;
+  const redirect = encodeURIComponent(pathname + search);
+  window.location.href = `/login?redirect=${redirect}`;
+}
+
+/**
  * 统一处理 fetch 响应：
  * 1. 如果 !res.ok，尝试读取 JSON 错误信息，否则使用 statusText
  * 2. 如果 ok，直接解析 JSON 并返回
@@ -37,6 +55,8 @@ function authHeaders(): Record<string, string> {
  */
 async function handleResponse<T>(res: Response, context?: string): Promise<T> {
   if (!res.ok) {
+    // 会话失效/未登录：统一清登录态并引导登录页，杜绝停留在报错界面
+    if (res.status === 401) redirectToLogin();
     let errorMsg: string;
     try {
       const errBody = await res.json();
@@ -210,6 +230,7 @@ export async function exportProject(id: string, format: 'json' | 'html' | 'markd
 
   const contentType = res.headers.get('content-type') || '';
   if (!res.ok) {
+    if (res.status === 401) redirectToLogin();
     if (contentType.includes('application/json')) {
       let errMsg: string;
       try {
@@ -389,6 +410,7 @@ export async function generateDocument(id: string): Promise<string> {
     headers: authHeaders(),
   });
   if (!res.ok) {
+    if (res.status === 401) redirectToLogin();
     let errMsg: string;
     try {
       const errBody = await res.json();
@@ -460,6 +482,7 @@ export async function streamChatMessage(
   });
 
   if (!res.ok || !res.body) {
+    if (res.status === 401) redirectToLogin();
     let errText = '';
     try {
       errText = await res.text();

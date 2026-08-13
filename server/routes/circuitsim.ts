@@ -9,6 +9,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { validate } from '../middleware/validate.js';
+import { requireAuth } from '../middleware/auth.js';
 import { generateLimiter } from '../middleware/rateLimiter.js';
 import { auditLog } from '../utils/audit-logger.js';
 import { circuitsimSchema, circuitsimChatSchema, circuitsimModifySchema } from '../validation/schemas.js';
@@ -67,7 +68,7 @@ async function saveProject(project: CircuitSimProject): Promise<void> {
 // ============================================================
 // POST / — 生成电路仿真项目
 // ============================================================
-router.post('/', generateLimiter, validate(circuitsimSchema), async (req: Request, res: Response) => {
+router.post('/', requireAuth, generateLimiter, validate(circuitsimSchema), async (req: Request, res: Response) => {
   const startTime = Date.now();
   try {
     const { prompt } = req.body;
@@ -183,7 +184,7 @@ router.get('/:id', async (req: Request, res: Response) => {
 // ============================================================
 // POST /:id/chat — 与项目对话
 // ============================================================
-router.post('/:id/chat', generateLimiter, validate(circuitsimChatSchema), async (req: Request, res: Response) => {
+router.post('/:id/chat', requireAuth, generateLimiter, validate(circuitsimChatSchema), async (req: Request, res: Response) => {
   const startTime = Date.now();
   try {
     const project = await loadProject(req.params.id);
@@ -219,7 +220,7 @@ router.post('/:id/chat', generateLimiter, validate(circuitsimChatSchema), async 
 // ============================================================
 // POST /:id/modify — 修改项目
 // ============================================================
-router.post('/:id/modify', generateLimiter, validate(circuitsimModifySchema), async (req: Request, res: Response) => {
+router.post('/:id/modify', requireAuth, generateLimiter, validate(circuitsimModifySchema), async (req: Request, res: Response) => {
   const startTime = Date.now();
   try {
     const project = await loadProject(req.params.id);
@@ -263,7 +264,7 @@ const ANALYSIS_TYPE_MAP: Record<string, SimAnalysis['type']> = {
   transient: 'transient',
 };
 
-router.post('/:id/analyses', generateLimiter, async (req: Request, res: Response) => {
+router.post('/:id/analyses', requireAuth, generateLimiter, async (req: Request, res: Response) => {
   const startTime = Date.now();
   try {
     const project = await loadProject(req.params.id);

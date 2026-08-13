@@ -5,6 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { validate } from '../middleware/validate.js';
+import { requireAuth } from '../middleware/auth.js';
 import { generateSchema } from '../validation/schemas.js';
 import { auditLog } from '../utils/audit-logger.js';
 import { generateLimiter } from '../middleware/rateLimiter.js';
@@ -20,7 +21,7 @@ if (!fs.existsSync(DATA_DIR)) {
 
 const router = Router();
 
-router.post('/', generateLimiter, validate(generateSchema), async (req: Request, res: Response) => {
+router.post('/', requireAuth, generateLimiter, validate(generateSchema), async (req: Request, res: Response) => {
   const startTime = Date.now();
   try {
     const { prompt } = req.body;

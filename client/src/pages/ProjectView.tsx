@@ -19,6 +19,8 @@ import VersionSwitcher from '../components/VersionSwitcher';
 import ManufacturingDeployPanel from '../components/ManufacturingDeployPanel';
 import FirmwareDeployPanel from '../components/FirmwareDeployPanel';
 import DevOpsDeployPanel from '../components/DevOpsDeployPanel';
+import ConfirmDialog from '../components/ui-kit/ConfirmDialog';
+import Skeleton, { SkeletonPanel } from '../components/Skeleton';
 
 export default function ProjectView() {
   const { t } = useTranslation();
@@ -97,10 +99,29 @@ export default function ProjectView() {
   }, [id, project]);
 
   if (loading) {
+    // 与内容布局同构的加载骨架（含标题行 + 面板网格），避免整页转圈与布局跳动
     return (
-      <div className="loading">
-        <div className="spinner" />
-        <p style={{ color: 'var(--color-text-secondary)' }}>{t('project.loading')}</p>
+      <div className="project-view" role="status" aria-label={t('project.loading')}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Skeleton variant="text" width={280} height={26} />
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <Skeleton variant="rect" width={180} height={34} />
+            <Skeleton variant="rect" width={64} height={34} />
+          </div>
+        </div>
+        <div className="project-grid">
+          <SkeletonPanel titleWidth="32%" lines={4} />
+          <SkeletonPanel titleWidth="24%" lines={6} />
+        </div>
+        <div className="project-grid">
+          <SkeletonPanel titleWidth="30%" lines={5} />
+          <SkeletonPanel titleWidth="28%" lines={4} />
+        </div>
+        <div className="project-grid">
+          <SkeletonPanel titleWidth="36%" showHeader={false}>
+            <Skeleton variant="rect" height={180} />
+          </SkeletonPanel>
+        </div>
       </div>
     );
   }
@@ -221,19 +242,17 @@ export default function ProjectView() {
         </div>
       </div>
 
-      {showConfirm && (
-        <div className="confirm-overlay" onClick={() => setShowConfirm(false)}>
-          <div className="confirm-dialog" onClick={e => e.stopPropagation()}>
-            <p>{t('project.deleteConfirm')}</p>
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 16 }}>
-              <button className="btn btn-secondary" onClick={() => setShowConfirm(false)}>{t('project.cancel')}</button>
-              <button className="btn btn-primary" style={{ background: 'var(--color-danger)' }} onClick={handleDelete} disabled={deleting}>
-                {deleting ? t('project.deleting') : t('project.delete')}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={showConfirm}
+        title={t('project.deleteConfirm')}
+        variant="danger"
+        confirmText={t('project.delete')}
+        loading={deleting}
+        loadingText={t('project.deleting')}
+        cancelText={t('project.cancel')}
+        onConfirm={handleDelete}
+        onCancel={() => setShowConfirm(false)}
+      />
 
       <div className="project-grid">
         <ErrorBoundary fallbackTitle={t('panel.projectOverview')}><InfoPanel info={project.info} /></ErrorBoundary>

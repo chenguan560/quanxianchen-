@@ -126,10 +126,12 @@ app.use((err: Error, _req: express.Request, res: express.Response, _next: expres
   const status = (err as any).status || (err as any).statusCode || 500;
   if (!res.headersSent) {
     // 请求体超过 10MB 上限 → 413 友好提示
+    // 生产环境不暴露内部错误细节（详情已输出到日志）；非生产环境保留 err.message 便于调试
+    const isProd = process.env.NODE_ENV === 'production';
     const error =
       status === 413
         ? '请求体超过 10MB 上限，请精简内容后重试'
-        : err.message || 'Internal Server Error';
+        : (isProd ? '服务器内部错误' : (err.message || 'Internal Server Error'));
     res.status(status).json({
       error,
       success: false,

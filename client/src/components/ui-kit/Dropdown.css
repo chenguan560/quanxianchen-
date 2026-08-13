@@ -1,0 +1,170 @@
+/* ===================================================================
+   ui-kit / Dropdown — 通用下拉菜单
+   双源 CSS 变量：优先 App.css token，回退 industrial 主题变量
+   =================================================================== */
+
+.uk-dropdown {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+/* -- Trigger -- */
+.uk-dropdown-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  background: var(--surface, var(--ind-surface));
+  border: 1px solid var(--border, var(--ind-border));
+  border-radius: var(--radius-sm, var(--ind-radius-sm));
+  color: var(--text-primary, var(--ind-text-primary));
+  font-size: 0.82rem;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color var(--transition-fast, var(--ind-transition-fast)),
+              background var(--transition-fast, var(--ind-transition-fast)),
+              color var(--transition-fast, var(--ind-transition-fast));
+}
+
+.uk-dropdown-trigger:hover:not(:disabled) {
+  border-color: var(--color-blue-500, var(--ind-primary));
+  background: var(--surface-hover, var(--ind-surface-hover));
+}
+
+.uk-dropdown-trigger:focus-visible {
+  outline: 2px solid var(--color-blue-500, var(--ind-primary));
+  outline-offset: 1px;
+}
+
+.uk-dropdown-trigger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.uk-dropdown-trigger-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.uk-dropdown-chevron {
+  flex-shrink: 0;
+  color: var(--text-muted, var(--ind-text-muted));
+  transition: transform var(--transition-fast, var(--ind-transition-fast));
+}
+
+.uk-dropdown-chevron--open {
+  transform: rotate(180deg);
+}
+
+/* -- Menu -- */
+.uk-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 1000;
+  min-width: 170px;
+  max-width: 300px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--surface, var(--ind-surface));
+  border: 1px solid var(--border, var(--ind-border));
+  border-radius: var(--radius-md, var(--ind-radius-md));
+  box-shadow: var(--shadow-md, var(--ind-shadow-md));
+  animation: uk-dropdown-in 0.12s ease;
+}
+
+.uk-dropdown-menu--bottom-end {
+  left: auto;
+  right: 0;
+}
+
+.uk-dropdown-menu--top-start {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+.uk-dropdown-menu--top-end {
+  top: auto;
+  bottom: calc(100% + 4px);
+  left: auto;
+  right: 0;
+}
+
+@keyframes uk-dropdown-in {
+  from { opacity: 0; transform: translateY(-3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* -- Option -- */
+.uk-dropdown-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm, var(--ind-radius-sm));
+  color: var(--text-primary, var(--ind-text-primary));
+  font-size: 0.82rem;
+  line-height: 1.35;
+  cursor: pointer;
+  user-select: none;
+  transition: background var(--transition-fast, var(--ind-transition-fast)),
+              color var(--transition-fast, var(--ind-transition-fast));
+}
+
+.uk-dropdown-option--highlighted {
+  background: var(--surface-hover, var(--ind-surface-hover));
+}
+
+.uk-dropdown-option--selected {
+  color: var(--color-blue-500, var(--ind-primary));
+}
+
+.uk-dropdown-option--disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.uk-dropdown-option--danger {
+  color: var(--color-error, var(--ind-error));
+}
+
+.uk-dropdown-option-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--text-muted, var(--ind-text-muted));
+}
+
+.uk-dropdown-option-label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.uk-dropdown-option-check {
+  flex-shrink: 0;
+  color: var(--color-blue-500, var(--ind-primary));
+}
+
+/* -- Divider -- */
+.uk-dropdown-divider {
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--border, var(--ind-border));
+}
+
+/* -- Scrollbar (WebKit) -- */
+.uk-dropdown-menu::-webkit-scrollbar {
+  width: 6px;
+}
+
+.uk-dropdown-menu::-webkit-scrollbar-thumb {
+  background: var(--border, var(--ind-border));
+  border-radius: var(--radius-full, var(--ind-radius-full));
+}

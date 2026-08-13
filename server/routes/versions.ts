@@ -14,6 +14,7 @@ import {
   normalizeProjectData,
 } from '../utils/project-helpers.js';
 import { validate } from '../middleware/validate.js';
+import { requireAuth } from '../middleware/auth.js';
 import {
   createVersionSchema,
   modifySchema,
@@ -62,7 +63,7 @@ router.get('/:id/versions', (req: Request, res: Response) => {
 // =====================
 
 // POST /api/projects/:id/versions
-router.post('/:id/versions', projectWriteLimiter, validate(createVersionSchema), async (req: Request, res: Response) => {
+router.post('/:id/versions', requireAuth, projectWriteLimiter, validate(createVersionSchema), async (req: Request, res: Response) => {
   try {
     const project = readProject(req.params.id);
     if (!project) {
@@ -101,7 +102,7 @@ router.post('/:id/versions', projectWriteLimiter, validate(createVersionSchema),
 // =====================
 
 // POST /api/projects/:id/modify
-router.post('/:id/modify', generateLimiter, validate(modifySchema), async (req: Request, res: Response) => {
+router.post('/:id/modify', requireAuth, generateLimiter, validate(modifySchema), async (req: Request, res: Response) => {
   try {
     const project = readProject(req.params.id);
     if (!project) {
@@ -238,7 +239,7 @@ router.post('/:id/modify', generateLimiter, validate(modifySchema), async (req: 
 // =====================
 
 // POST /api/projects/:id/versions/:versionId/switch
-router.post('/:id/versions/:versionId/switch', async (req: Request, res: Response) => {
+router.post('/:id/versions/:versionId/switch', requireAuth, async (req: Request, res: Response) => {
   try {
     const project = readProject(req.params.id);
     if (!project) {
@@ -325,7 +326,7 @@ router.get('/:id/versions/:versionId/diff', (req: Request, res: Response) => {
 // =====================
 
 // POST /api/projects/:id/snapshot
-router.post('/:id/snapshot', projectWriteLimiter, validate(snapshotSchema), async (req: Request, res: Response) => {
+router.post('/:id/snapshot', requireAuth, projectWriteLimiter, validate(snapshotSchema), async (req: Request, res: Response) => {
   try {
     const project = readProject(req.params.id);
     if (!project) {
@@ -364,7 +365,7 @@ router.post('/:id/snapshot', projectWriteLimiter, validate(snapshotSchema), asyn
 // =====================
 
 // POST /api/projects/:id/rollback
-router.post('/:id/rollback', projectWriteLimiter, validate(rollbackSchema), async (req: Request, res: Response) => {
+router.post('/:id/rollback', requireAuth, projectWriteLimiter, validate(rollbackSchema), async (req: Request, res: Response) => {
   try {
     const project = readProject(req.params.id);
     if (!project) {
@@ -428,7 +429,7 @@ router.post('/:id/rollback', projectWriteLimiter, validate(rollbackSchema), asyn
 // =====================
 
 // POST /api/projects/:id/fork
-router.post('/:id/fork', projectWriteLimiter, validate(forkSchema), async (req: Request, res: Response) => {
+router.post('/:id/fork', requireAuth, projectWriteLimiter, validate(forkSchema), async (req: Request, res: Response) => {
   try {
     const project = readProject(req.params.id);
     if (!project) {

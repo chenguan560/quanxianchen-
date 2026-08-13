@@ -48,3 +48,10 @@ e2e/verify-explode-*.cjs
 e2e/verify-label-*.cjs
 e2e/verify-mech3d.cjs
 e2e/verify-pixels.cjs
+
+# 构建/懒加载实验产物（一次性调试）
+.rtest/
+client/.rtest/
+client/dist2/
+build-hooks.cjs
+client/vite.min.config.ts

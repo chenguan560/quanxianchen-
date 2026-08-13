@@ -49,7 +49,8 @@ export default function Login() {
       }
 
       login(data.token, data.user);
-      navigate('/projects');
+      const redirect = searchParams.get('redirect');
+      navigate(redirect && redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : '/projects');
     } catch {
       setError('网络错误，请检查连接');
     } finally {

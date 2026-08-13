@@ -9,6 +9,7 @@ import { fileURLToPath } from 'url';
 import { readProject, saveProject, syncTopLevelFields } from '../utils/project-helpers.js';
 import { toMechPreview } from '../../shared/lib/mechPreview.js';
 import { validate } from '../middleware/validate.js';
+import { requireAuth } from '../middleware/auth.js';
 import { updateTitleSchema } from '../validation/schemas.js';
 import { auditLog } from '../utils/audit-logger.js';
 import { projectWriteLimiter } from '../middleware/rateLimiter.js';
@@ -180,7 +181,7 @@ router.get('/:id', async (req: Request, res: Response) => {
 // =====================
 
 // PATCH /api/projects/:id/title
-router.patch('/:id/title', projectWriteLimiter, validate(updateTitleSchema), async (req: Request, res: Response) => {
+router.patch('/:id/title', requireAuth, projectWriteLimiter, validate(updateTitleSchema), async (req: Request, res: Response) => {
   try {
     const project = readProject(req.params.id);
     if (!project) {
@@ -213,7 +214,7 @@ router.patch('/:id/title', projectWriteLimiter, validate(updateTitleSchema), asy
 // =====================
 
 // POST /api/projects/:id/publish — 发布/取消发布项目
-router.post('/:id/publish', projectWriteLimiter, async (req: Request, res: Response) => {
+router.post('/:id/publish', requireAuth, projectWriteLimiter, async (req: Request, res: Response) => {
   try {
     const project = readProject(req.params.id);
     if (!project) {
@@ -288,7 +289,7 @@ router.post('/:id/publish', projectWriteLimiter, async (req: Request, res: Respo
 // =====================
 
 // DELETE /api/projects/:id
-router.delete('/:id', (req: Request, res: Response) => {
+router.delete('/:id', requireAuth, (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     // 安全 ID 格式校验（防路径穿越）：UUID v4 或短 ID（8 位字母数字）
@@ -323,7 +324,7 @@ router.delete('/:id', (req: Request, res: Response) => {
 // =====================
 
 // POST /api/projects/:id/enrich-wiring — 对当前版本的布线做类型标准化/颜色修复
-router.post('/:id/enrich-wiring', projectWriteLimiter, async (req: Request, res: Response) => {
+router.post('/:id/enrich-wiring', requireAuth, projectWriteLimiter, async (req: Request, res: Response) => {
   try {
     const project = readProject(req.params.id);
     if (!project) {
@@ -386,7 +387,7 @@ router.post('/:id/enrich-wiring', projectWriteLimiter, async (req: Request, res:
 
 // POST /api/projects/:id/alternative-images — 为当前版本缺少图片的替代零件补充图片
 // （BOM 匹配 → Amazon 实时搜索 → placehold.co 占位图，任一项失败不影响整体）
-router.post('/:id/alternative-images', projectWriteLimiter, async (req: Request, res: Response) => {
+router.post('/:id/alternative-images', requireAuth, projectWriteLimiter, async (req: Request, res: Response) => {
   try {
     const project = readProject(req.params.id);
     if (!project) {

@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { listProjects, deleteProject } from '../api';
 import type { ProjectsListResponse } from '../types';
 import BlueprintSVG from '../components/industrial/BlueprintSVG';
+import ConfirmDialog from '../components/ui-kit/ConfirmDialog';
 
 /* ── Tiny helpers ──────────────────────────────────── */
 const PROJECT_TYPE_ICONS: Record<string, string> = {
@@ -477,25 +478,17 @@ export default function Projects() {
         </div>
       )}
 
-      {/* ── Delete confirmation modal ────────────────── */}
-      {deleteTarget && (
-        <div className="modal-overlay" onClick={() => setDeleteTarget(null)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h2 className="modal__title">删除项目</h2>
-            <p className="modal__text">
-              确定要删除此项目吗？该操作无法撤销。
-            </p>
-            <div className="modal__actions">
-              <button className="btn btn--secondary" onClick={() => setDeleteTarget(null)}>
-                取消
-              </button>
-              <button className="btn btn--danger" onClick={() => handleDelete(deleteTarget)}>
-                确认删除
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* ── Delete confirmation dialog ──────────────── */}
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        title="删除项目"
+        message="确定要删除此项目吗？该操作无法撤销。"
+        confirmText="确认删除"
+        cancelText="取消"
+        variant="danger"
+        onConfirm={() => deleteTarget && handleDelete(deleteTarget)}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

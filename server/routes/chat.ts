@@ -7,6 +7,7 @@
 import { Router, Request, Response } from 'express';
 import { readProject } from '../utils/project-helpers.js';
 import { validate } from '../middleware/validate.js';
+import { requireAuth } from '../middleware/auth.js';
 import { chatSchema } from '../validation/schemas.js';
 import { auditLog } from '../utils/audit-logger.js';
 import { projectWriteLimiter } from '../middleware/rateLimiter.js';
@@ -44,7 +45,7 @@ function logAudit(entry: Parameters<typeof auditLog>[0]): void {
  * POST /api/projects/:id/chat
  * 发送聊天消息 → 获取 AI（或兜底引擎）回复
  */
-router.post('/:id/chat', projectWriteLimiter, validate(chatSchema), async (req: Request, res: Response) => {
+router.post('/:id/chat', requireAuth, projectWriteLimiter, validate(chatSchema), async (req: Request, res: Response) => {
   try {
     const project = readProject(req.params.id);
     if (!project) {
@@ -104,7 +105,7 @@ router.post('/:id/chat', projectWriteLimiter, validate(chatSchema), async (req: 
  * POST /api/projects/:id/chat/stream
  * 流式聊天：SSE 逐字返回 AI 回复，首字延迟从「等完整回复」降到「首个 token」
  */
-router.post('/:id/chat/stream', projectWriteLimiter, validate(chatSchema), async (req: Request, res: Response) => {
+router.post('/:id/chat/stream', requireAuth, projectWriteLimiter, validate(chatSchema), async (req: Request, res: Response) => {
   try {
     const project = readProject(req.params.id);
     if (!project) {
